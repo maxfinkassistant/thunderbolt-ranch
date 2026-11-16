@@ -97,20 +97,30 @@ Give me a short checklist for the Claude app → Settings → Connectors, signed
   read their feedback when I ask.
 - Dropbox — so you can find and pull my photos from my own Dropbox.
 - Google Drive (optional) — so you can search Drive files I point you to.
-Tell me to start a new Code session afterwards so the connectors load.
+Wait for me to say they're connected.
 
-PHASE 5 — Check everything and show me the site
-- In ~/thunderbolt-ranch, start the site preview (preview_start, server name
-  christensen-ranch) and show me the home page.
+PHASE 5 — Move to the website folder
+The website's own rules and its /send-for-review command only load in a Code session
+opened in the website folder, and the connectors only load in a new session. So tell me
+to open a new Code session with the folder ~/thunderbolt-ranch selected, and to paste
+this one line:
+  Finish my setup: follow PHASE 6 in docs/design-handoff/SETUP.md
+That's the end of this session's work.
+
+PHASE 6 — Check everything and show me the site (in the ~/thunderbolt-ranch session)
+- Start the site preview (preview_start, server name christensen-ranch) and show me the
+  home page.
 - Check that you have the Artifact tool (try listing my artifacts). It's how my previews
   get shared. If you don't have it, tell me to let Max know; that's fine, but he needs
   to know.
-- If PHASE 3 finished: run /send-for-review as "round 0", a setup check with no design
-  changes. It creates my preview link and tells me to send it to Max and Josh.
+- Check that the Gmail and Dropbox connectors respond (search my Gmail for one recent
+  email; list my Dropbox's top folder). Read only; don't change anything.
+- Run /send-for-review as "round 0", a setup check with no design changes. It creates my
+  preview link and tells me to send it to Max and Josh.
 - Give me a ✅/❌ table: Homebrew, Xcode tools, git, node, bun, exiftool, Google Drive
   plus the shared folder, the skills above, the marketing and design plugins, the website
-  folder on the design branch, the site preview running, the Artifact tool, round 0 sent.
-  Fix any ❌ you can.
+  folder on the design branch, the site preview running, the Artifact tool, Gmail,
+  Dropbox, round 0 sent. Fix any ❌ you can.
 - End with how I use this day to day, in five short lines:
   1. Open the Code tab in the thunderbolt-ranch folder.
   2. Say what you want changed; the site preview updates as we work.

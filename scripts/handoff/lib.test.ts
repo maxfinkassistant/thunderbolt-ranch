@@ -129,3 +129,15 @@ test("CLAUDE.md lists every guarded path", () => {
   const md = readFileSync(new URL("../../CLAUDE.md", import.meta.url), "utf8");
   for (const p of [...GUARDED, ...LOOK_ONLY]) expect(md).toContain(p);
 });
+
+test("SETUP.md and the skills only use scripts that exist, and name her connectors", () => {
+  const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+  const scripts = Object.keys(JSON.parse(read("package.json")).scripts);
+  const setup = read("docs/design-handoff/SETUP.md");
+  for (const doc of [setup, read(".claude/skills/send-for-review/SKILL.md"), read(".claude/skills/review-round/SKILL.md")]) {
+    for (const [, name] of doc.matchAll(/bun run (?:--silent )?([\w:-]+)/g)) expect(scripts).toContain(name);
+  }
+  expect(setup).toContain("Gmail");
+  expect(setup).toContain("Dropbox");
+  expect([...setup.matchAll(/[\w.+-]+@[\w-]+\.[\w.]+/g)].map((m) => m[0])).toEqual(["design@thunderboltbeef.com"]);
+});
