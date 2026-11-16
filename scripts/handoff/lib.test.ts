@@ -125,7 +125,7 @@ test("isImage covers web and phone photo formats, not other public files", () =>
   for (const p of ["sitemap.xml", "robots.txt", "ccmc-cut-sheet.pdf", "favicon.ico.bak"]) expect(isImage(p)).toBe(false);
 });
 
-test.todo("CLAUDE.md lists every guarded path", () => {
+test("CLAUDE.md lists every guarded path", () => {
   const md = readFileSync(new URL("../../CLAUDE.md", import.meta.url), "utf8");
   for (const p of [...GUARDED, ...LOOK_ONLY]) expect(md).toContain(p);
 });
