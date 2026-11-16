@@ -24,17 +24,24 @@ fails, explain it in plain English and fix it with her; don't skip ahead.
    ```
    (Fill in N after step 5. Keep it short and in her words.)
 
-3. **Commit everything.** `git add -A && git commit -m "<plain-English summary>"`.
-   Before committing, check that no `.heic`, `.tif` or RAW photo is staged under
-   `public/`. Convert those first, using the photo steps in CLAUDE.md.
+3. **Commit everything, if anything changed.** If `git status --porcelain` shows
+   changes: `git add -A && git commit -m "<plain-English summary>"`. On round 0 there's
+   nothing to commit; skip this.
 
 4. **Update to the live site.** `git fetch origin && git rebase origin/main`. If there's
    a conflict, resolve it with her, then check the preview still looks right before
    going on.
 
-5. **Get the round number.** `bun run --silent round next`. This is N.
+5. **Get the round number.** `bun run --silent round next`. This is N. If it also says
+   the Drive folder wasn't found, fix that with her before going on (see SETUP.md).
 
-6. **Build the preview.** `bun run preview:build "Preview — not the live site · round N"`.
+6. **Check the photos.** `bun run round check`. It refuses camera formats (HEIC, TIFF,
+   RAW), anything over 2 MB, and any photo with location data anywhere in this round's
+   commits. Fix whatever it names, using the photo steps in CLAUDE.md, and run it again
+   until it says "Photos OK". This comes before publishing, so a round that can't be
+   sent never shows up on her preview link.
+
+   **Then build the preview.** `bun run preview:build "Preview — not the live site · round N"`.
 
 7. **Publish the preview link** with the Artifact tool:
    - `file_path`: `dist-preview/index.html`

@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PDFDocument } from "pdf-lib";
@@ -28,3 +28,15 @@ test("every page, desktop and phone, plus a PDF of them all", async () => {
   const pdf = await PDFDocument.load(readFileSync(join(out, "all.pdf")));
   expect(pdf.getPageCount()).toBe(10);
 }, 120000);
+
+test("an image that doesn't load, or has no alt text, fails the run", () => {
+  const dist = mkdtempSync(join(tmpdir(), "shots-dist-"));
+  writeFileSync(join(dist, "index.html"), '<!doctype html><body><img src="missing.jpg"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt=""></body>');
+  const r = Bun.spawnSync(["bun", "scripts/handoff/screenshots.ts", dist, join(out, "fixture")], { cwd: REPO });
+  rmSync(dist, { recursive: true, force: true });
+  expect(r.exitCode).toBe(1);
+  const err = r.stderr.toString();
+  expect(err).toContain("/ (desktop): missing.jpg didn't load");
+  expect(err).toContain("/ (desktop): missing.jpg has no alt text");
+  expect(err).not.toContain("data:image/gif");
+}, 60000);

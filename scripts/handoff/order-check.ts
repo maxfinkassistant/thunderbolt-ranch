@@ -3,13 +3,14 @@
    scenarios through each in a headless browser, and requires the order
    each would send to the ranch's backend to match. A design round may
    change how the order pages look, never what an order sends.
-   PASS / DIFF / BLOCKED (a data-flow marker is missing) / WRONG (deposit
-   isn't what the scenario expects) per scenario; exit 0 only if all PASS. */
+   PASS / DIFF / BLOCKED (a data-flow marker is missing) / WRONG (deposit or
+   landing page isn't what the scenario expects) per scenario; exit 0 only if
+   all PASS. */
 import { chromium, type Page } from "playwright";
 import { mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { SCENARIOS, normalizeRecord, diffPayloads, type Scenario } from "./order-scenarios";
+import { SCENARIOS, normalizeRecord, normalizeLanding, diffPayloads, type Scenario } from "./order-scenarios";
 
 export const STAND_IN = "https://stand-in.test/exec";
 const REPO = new URL("../..", import.meta.url).pathname;
@@ -23,8 +24,9 @@ const GROUP = {
   members: [{ name: "Pat Q.", share: "quarter", paid: true }],
 };
 
-/** Walks one scenario and resolves with the order POST body the page sent. */
-export async function runScenario(page: Page, indexHtml: string, s: Scenario): Promise<any> {
+/** Walks one scenario; resolves with the order POST body the page sent and
+    where the customer landed afterwards (the deposit page, or a hash route). */
+export async function runScenario(page: Page, indexHtml: string, s: Scenario): Promise<{ body: any; landed: string }> {
   let recorded: (body: any) => void;
   const sent = new Promise<any>((r) => (recorded = r));
   await page.route("https://stand-in.test/**", async (route) => {
@@ -36,7 +38,11 @@ export async function runScenario(page: Page, indexHtml: string, s: Scenario): P
       const body = JSON.parse(req.postData() || "{}");
       if (body.action === "order") {
         recorded(body);
-        return reply({ ok: true, code: body.order?.code, status: "pending-deposit", depositUrl: "https://stand-in.test/deposit" });
+        /* like the real script: a Stripe link only when there's a deposit to pay */
+        const owes = (body.cost?.deposit ?? 0) > 0;
+        return reply(owes
+          ? { ok: true, code: body.order?.code, status: "pending-deposit", depositUrl: "https://stand-in.test/deposit" }
+          : { ok: true, code: body.order?.code, status: "reserved" });
       }
       return reply({ ok: true });
     }
@@ -67,7 +73,11 @@ export async function runScenario(page: Page, indexHtml: string, s: Scenario): P
       if (pass === 40) throw new MissingHook("place");
     }
   }
-  return Promise.race([sent, new Promise((_, rej) => setTimeout(() => rej(new Error("the order was never sent")), 10000))]);
+  const body = await Promise.race([sent, new Promise((_, rej) => setTimeout(() => rej(new Error("the order was never sent")), 10000))]);
+  /* wait for the redirect to Stripe or the confirmation page; whatever's showing after 5 s is the answer */
+  const code = body?.order?.code ?? "";
+  for (let t = 0; t < 50 && !/stand-in\.test\/deposit|#\/order\/confirmed\//.test(page.url()); t++) await page.waitForTimeout(100);
+  return { body, landed: normalizeLanding(page.url(), code) };
 }
 
 function sh(cwd: string, cmd: string[], env: Record<string, string> = {}) {
@@ -106,9 +116,12 @@ if (import.meta.main) {
         if (blocked) break;
       }
       if (blocked) { ok = false; console.log(`BLOCKED ${s.id}: ${blocked}`); continue; }
-      const wrong = [baseRef, headRef].filter((ref) => got[ref].depositKind !== s.expect.depositKind || got[ref].cost?.deposit !== s.expect.deposit);
-      for (const ref of wrong) console.log(`WRONG ${s.id}: expected ${s.expect.depositKind}/${s.expect.deposit}, got ${got[ref].depositKind}/${got[ref].cost?.deposit} on ${ref}`);
-      const diff = diffPayloads(normalizeRecord(got[baseRef]), normalizeRecord(got[headRef]));
+      const seen = (ref: string) => `${got[ref].body.depositKind}/${got[ref].body.cost?.deposit} → ${got[ref].landed}`;
+      const want = `${s.expect.depositKind}/${s.expect.deposit} → ${s.expect.lands}`;
+      const wrong = [baseRef, headRef].filter((ref) => seen(ref) !== want);
+      for (const ref of wrong) console.log(`WRONG ${s.id}: expected ${want}, got ${seen(ref)} on ${ref}`);
+      const record = (ref: string) => ({ ...normalizeRecord(got[ref].body), landing: got[ref].landed });
+      const diff = diffPayloads(record(baseRef), record(headRef));
       if (diff.length) console.log(`DIFF ${s.id}\n${diff.map((d) => "  " + d).join("\n")}`);
       if (wrong.length || diff.length) ok = false;
       else console.log(`PASS ${s.id}`);

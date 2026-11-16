@@ -5,3 +5,4 @@ dist/
 dist-preview/
 .handoff/
 .superpowers/
+*.tsbuildinfo

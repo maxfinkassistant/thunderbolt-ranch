@@ -50,7 +50,7 @@ export function nextRound(roundsDir: string): number {
 export const GUARDED = [
   "apps-script/", "src/lib/estimate.ts", "src/lib/store.ts", "src/lib/api.ts", "src/lib/cutsheetPdf.ts",
   "scripts/", ".github/", "package.json", "bun.lock", "vite.config.ts", "tsconfig.json",
-  "CLAUDE.md", ".claude/", "docs/design-handoff/",
+  "CLAUDE.md", ".claude/", "docs/design-handoff/", ".env", ".env.production", ".env.development",
   "src/pages/Customers.tsx", "src/pages/CustomerTicket.tsx", "src/components/StripePanel.tsx",
 ] as const;
 /* Order and checkout pages: she can change how they look, not what they do. */

@@ -4,7 +4,7 @@ Date: 2026-11-16 · Status: draft for Max's approval
 
 ## Why
 
-Elizabeth (Josh Santo's wife) is taking over marketing and design for Thunderbolt Ranch.
+Elizabeth is taking over marketing and design for Thunderbolt Ranch.
 She has a batch of new ranch photos and wants to rework both the words and the page
 design. Max keeps control of what goes live: nothing reaches thunderboltbeef.com until
 Max and Josh have reviewed it thoroughly and Max pushes it from his machine.

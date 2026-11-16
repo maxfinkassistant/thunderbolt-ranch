@@ -50,12 +50,13 @@ PHASE 0 — Check
 PHASE 1 — Tools (Homebrew)
 - brew update, then:
   brew install git node oven-sh/bun/bun exiftool
-  brew install --cask google-drive        (skip if /Applications/Google Drive.app exists)
 - Make sure ~/.zprofile has the Homebrew shellenv line so new terminals find these tools.
 - Verify git, node, npx, bun and exiftool each print a version. (sips, for resizing
   photos, is built into macOS.)
-- Open Google Drive (open -a "Google Drive") and tell me to sign in with my Google
-  account and allow anything macOS asks for. Wait for me to say done. Then confirm the
+- Google Drive for Desktop needs my password to install, so I do it by hand. If
+  /Applications/Google Drive.app is missing, tell me to download it from
+  https://www.google.com/drive/download/, open the installer, and sign in with my Google
+  account, allowing anything macOS asks for. Wait for me to say done. Then confirm the
   shared folder is there:
   ls -d ~/Library/CloudStorage/GoogleDrive-*/"My Drive/Thunderbolt Website"
   If it isn't, remind me of the "Add shortcut to My Drive" step and check again.
@@ -82,14 +83,15 @@ PHASE 3 — The Thunderbolt Ranch website
   git config user.name "Elizabeth (Thunderbolt design)"
   git config user.email "design@thunderboltbeef.com"
   git switch -c design origin/main
-  bun install
+  bun install --frozen-lockfile
 - Read ~/thunderbolt-ranch/CLAUDE.md. It has the rules for my design work: what I can
   change, what stays with Max, how photos are handled and how I send work for review.
 - If ~/thunderbolt-ranch/.claude/skills/send-for-review/SKILL.md doesn't exist yet, Max
   hasn't finished the review kit: tell me that, skip to PHASE 4, and when I later say
   "continue setup", come back and finish PHASE 3.
-- Run: bun run round next. It should print a number, which proves you can see the shared
-  Drive folder.
+- Run: bun run round next. It should print just a number. If it also says the Drive
+  folder wasn't found, the shared folder isn't syncing yet: go back to the Google Drive
+  step.
 
 PHASE 4 — Connectors I add myself (tell me, don't do)
 Give me a short checklist for the Claude app → Settings → Connectors, signed in as me:

@@ -1,9 +1,9 @@
 import { afterEach, expect, test } from "bun:test";
-import { readFileSync, truncateSync, statSync, writeFileSync } from "node:fs";
+import { readFileSync, truncateSync, statSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { intake } from "./intake";
 import { packRound } from "./round";
-import { makeRepos, commitFile, git } from "./testkit";
+import { makeRepos, commitFile, git, jpeg } from "./testkit";
 
 let kit: ReturnType<typeof makeRepos>;
 afterEach(() => kit?.cleanup());
@@ -76,6 +76,37 @@ test("a half-synced bundle is refused, not fetched", () => {
   truncateSync(b, Math.floor(statSync(b).size / 2));
   expect(() => take()).toThrow("can't be read — wait for Drive to finish syncing, or run git fetch origin");
   expect(branches()).toEqual(["main"]);
+});
+
+test("a round whose bundle hasn't synced yet waits, rather than passing as a setup round", () => {
+  const { send, take } = setup();
+  commitFile(kit.work, "src/pages/Landing.tsx", "export default 2;\n");
+  const dir = send(1);
+  rmSync(join(dir, "round-01.bundle"));
+  expect(() => take()).toThrow("wait for Drive to finish syncing");
+  rmSync(join(dir, "round.json"));
+  expect(() => take()).toThrow("wait for Drive to finish syncing");
+});
+
+test("refresh keeps Max's own fixes unless he forces it", () => {
+  const { send, take } = setup();
+  commitFile(kit.work, "src/pages/Landing.tsx", "export default 2;\n");
+  send(1);
+  take();
+  git(kit.other, "switch", "-q", "review/round-01");
+  commitFile(kit.other, "src/pages/Landing.tsx", "export default 3;\n", "Max's fix");
+  git(kit.other, "switch", "-q", "main");
+  expect(() => take({ refresh: true })).toThrow("review/round-01 has 1 commit(s) that aren't in the bundle");
+  expect(git(kit.other, "log", "-1", "--format=%s", "review/round-01")).toBe("Max's fix");
+  take({ refresh: "force" });
+  expect(git(kit.other, "log", "-1", "--format=%s", "review/round-01")).toBe("edit src/pages/Landing.tsx");
+});
+
+test("photo problems in her commits are in the report", () => {
+  const { send, take } = setup();
+  commitFile(kit.work, "public/photos/big.jpg", new Uint8Array(600_000));
+  send(1);
+  expect(take().photoCheck).toEqual({ refused: [], warnings: ["public/photos/big.jpg: 0.6 MB — aim for under 500 KB"] });
 });
 
 test("a second intake needs --refresh", () => {

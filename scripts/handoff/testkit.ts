@@ -37,3 +37,21 @@ export function makeRepos() {
   mkdirSync(join(root, "Rounds"), { recursive: true });
   return { base, origin, work, other, root, cleanup: () => rmSync(base, { recursive: true, force: true }) };
 }
+
+/* A minimal JPEG: SOI, an APP1 Exif segment whose IFD0 holds one entry, EOI. */
+export function jpeg(tag: number, bigEndian = false): Uint8Array {
+  const tiff = new DataView(new ArrayBuffer(26));
+  const le = !bigEndian;
+  tiff.setUint16(0, bigEndian ? 0x4d4d : 0x4949);
+  tiff.setUint16(2, 42, le);
+  tiff.setUint32(4, 8, le);              // IFD0 right after the header
+  tiff.setUint16(8, 1, le);              // one entry
+  tiff.setUint16(10, tag, le);
+  tiff.setUint16(12, 4, le);             // LONG
+  tiff.setUint32(14, 1, le);
+  tiff.setUint32(18, 26, le);
+  tiff.setUint32(22, 0, le);             // no next IFD
+  const exif = new Uint8Array([0x45, 0x78, 0x69, 0x66, 0, 0, ...new Uint8Array(tiff.buffer)]);
+  const len = exif.length + 2;
+  return new Uint8Array([0xff, 0xd8, 0xff, 0xe1, len >> 8, len & 0xff, ...exif, 0xff, 0xd9]);
+}

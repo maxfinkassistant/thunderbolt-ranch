@@ -47,9 +47,15 @@ check fills in the order form by those markers, so a missing one blocks the roun
 
 `apps-script/`, `src/lib/estimate.ts`, `src/lib/store.ts`, `src/lib/api.ts`,
 `src/lib/cutsheetPdf.ts`, `scripts/`, `.github/`, `package.json`, `bun.lock`,
-`vite.config.ts`, `tsconfig.json`, `CLAUDE.md`, `.claude/`, `docs/design-handoff/`, and
-the Ranch Office: `src/pages/Customers.tsx`, `src/pages/CustomerTicket.tsx`,
+`vite.config.ts`, `tsconfig.json`, `CLAUDE.md`, `.claude/`, `docs/design-handoff/`,
+`.env`, `.env.production`, `.env.development`, and the Ranch Office:
+`src/pages/Customers.tsx`, `src/pages/CustomerTicket.tsx`,
 `src/components/StripePanel.tsx`.
+
+Never create an `.env` file or set `VITE_BACKEND_URL` or `VITE_STRIPE_PAYMENT_LINK`.
+Her preview runs on demo data on purpose. Pointing it at the real backend would place
+real orders and email real customers. In `src/components/Layout.tsx`, keep the
+`PREVIEW_LABEL` banner line: it's what marks every preview as "not the live site".
 
 In `src/data/config.ts`, the prices, rates, deposits, seasons, capacity and weights are
 his too: any number that drives what a customer pays. If a design needs one of these
@@ -80,7 +86,10 @@ so in the notes.
    500 KB; if a photo is bigger, drop the quality to 70 or the long edge (`-Z`) to 1800.
 3. **Using them.** Reference a photo with `ASSET("photos/<name>.jpg")` (from
    `src/data/config.ts`), always with real alt text. Never commit HEIC, TIFF or RAW
-   files: the round won't send.
+   files: the round won't send. `bun run round check` checks every photo in the round's
+   commits, not just the latest version, for format, size and location data. If a photo
+   with location data got committed earlier, strip it, then fold the round into one
+   clean commit: `git reset --soft origin/main && git add -A && git commit`.
 
 ### Sending work
 

@@ -355,7 +355,7 @@
 
 ### Task 9: Ship the kit and dry-run both sides
 
-- [ ] **Step 1: Final pre-push gate.** `bun test scripts/handoff && bun run parity && bun run payments && bun run build && bun run order-check main design-handoff` → all green. Show Max the diff summary and **wait for his "push it"**.
+- [ ] **Step 1: Final pre-push gate.** `bun test scripts/handoff && bun run parity && bun run payments && bun run build && bun run order-check HEAD HEAD` → all green (`main` has no `data-flow` markers until this branch merges). Show Max the diff summary and **wait for his "push it"**.
 - [ ] **Step 2:** On his go: `git switch main && git merge --no-ff design-handoff`, then `git push`. Watch the deploy (`gh run watch`) and confirm `thunderboltbeef.com` still loads, with no banner.
 - [ ] **Step 3: Create the Drive folder.** `mkdir -p` `Thunderbolt Website/Photos` and `Thunderbolt Website/Rounds` under Max's synced `My Drive`. Tell Max to share it with Elizabeth as an editor (he does this by hand in Drive).
 - [ ] **Step 4: Simulate her side.**

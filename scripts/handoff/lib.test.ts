@@ -70,6 +70,9 @@ describe("classifyChanges", () => {
     const r = classifyChanges(f("apps-script/Code.gs", "src/lib/estimate.ts", "package.json", ".claude/skills/x/SKILL.md", "CLAUDE.md", "src/pages/Landing.tsx"));
     expect(r.guarded).toEqual(["apps-script/Code.gs", "src/lib/estimate.ts", "package.json", ".claude/skills/x/SKILL.md", "CLAUDE.md"]);
   });
+  test("env files that could point the site at the real backend are guarded", () => {
+    expect(classifyChanges(f(".env", ".env.production", ".env.development", "src/env.ts")).guarded).toEqual([".env", ".env.production", ".env.development"]);
+  });
   test("a guarded file's name inside another folder isn't flagged", () => {
     expect(classifyChanges(f("public/photos/package.json.jpg", "src/pages/scripts.tsx")).guarded).toEqual([]);
   });

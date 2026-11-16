@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { normalizeRecord, diffPayloads, SCENARIOS } from "./order-scenarios";
+import { normalizeRecord, normalizeLanding, diffPayloads, SCENARIOS } from "./order-scenarios";
 
 test("normalizeRecord blanks the random order code everywhere, and the timestamp", () => {
   const body = {
@@ -28,10 +28,10 @@ test("diffPayloads lists each differing path, old → new", () => {
 test("four scenarios, each ending at the place button with the test buyer", () => {
   expect(SCENARIOS.map((s) => s.id)).toEqual(["solo-quarter", "half-joins-group", "whole", "organizer-group-deposit"]);
   expect(SCENARIOS.map((s) => s.expect)).toEqual([
-    { depositKind: "single", deposit: 300 },
-    { depositKind: "covered", deposit: 0 },
-    { depositKind: "single", deposit: 300 },
-    { depositKind: "group", deposit: 600 },
+    { depositKind: "single", deposit: 300, lands: "deposit" },
+    { depositKind: "covered", deposit: 0, lands: "#/order/confirmed/<CODE>" },
+    { depositKind: "single", deposit: 300, lands: "deposit" },
+    { depositKind: "group", deposit: 600, lands: "deposit" },
   ]);
   for (const s of SCENARIOS) {
     expect(s.steps.slice(-5)).toEqual([
@@ -42,4 +42,10 @@ test("four scenarios, each ending at the place button with the test buyer", () =
       { click: "place" },
     ]);
   }
+});
+
+test("normalizeLanding names where the customer ended up", () => {
+  expect(normalizeLanding("https://stand-in.test/deposit", "TR-AB12CD")).toBe("deposit");
+  expect(normalizeLanding("file:///tmp/x/dist/index.html#/order/confirmed/TR-AB12CD", "TR-AB12CD")).toBe("#/order/confirmed/<CODE>");
+  expect(normalizeLanding("file:///tmp/x/dist/index.html#/order", "TR-AB12CD")).toBe("#/order");
 });

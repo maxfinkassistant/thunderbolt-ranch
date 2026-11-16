@@ -7,7 +7,8 @@ export type Scenario = {
   id: string;
   start: string;   // hash route the scenario opens
   steps: Step[];
-  expect: { depositKind: "single" | "group" | "covered"; deposit: number };
+  /* lands: where the customer ends up after placing the order */
+  expect: { depositKind: "single" | "group" | "covered"; deposit: number; lands: string };
 };
 
 const buyer: Step[] = [
@@ -20,13 +21,13 @@ const buyer: Step[] = [
 const wizard: Step[] = [{ click: "next" }, { untilReview: true }];
 
 export const SCENARIOS: Scenario[] = [
-  { id: "solo-quarter", start: "#/order", steps: [{ click: "share-quarter" }, { click: "organize-no" }, ...wizard, ...buyer], expect: { depositKind: "single", deposit: 300 } },
-  { id: "half-joins-group", start: "#/order?ref=TR-GROUP1", steps: [{ click: "share-half" }, ...wizard, ...buyer], expect: { depositKind: "covered", deposit: 0 } },
-  { id: "whole", start: "#/order", steps: [{ click: "share-whole" }, ...wizard, ...buyer], expect: { depositKind: "single", deposit: 300 } },
+  { id: "solo-quarter", start: "#/order", steps: [{ click: "share-quarter" }, { click: "organize-no" }, ...wizard, ...buyer], expect: { depositKind: "single", deposit: 300, lands: "deposit" } },
+  { id: "half-joins-group", start: "#/order?ref=TR-GROUP1", steps: [{ click: "share-half" }, ...wizard, ...buyer], expect: { depositKind: "covered", deposit: 0, lands: "#/order/confirmed/<CODE>" } },
+  { id: "whole", start: "#/order", steps: [{ click: "share-whole" }, ...wizard, ...buyer], expect: { depositKind: "single", deposit: 300, lands: "deposit" } },
   {
     id: "organizer-group-deposit", start: "#/order",
     steps: [{ click: "share-quarter" }, { click: "organize-yes" }, { click: "target-half" }, { click: "group-deposit-yes" }, ...wizard, ...buyer],
-    expect: { depositKind: "group", deposit: 600 },
+    expect: { depositKind: "group", deposit: 600, lands: "deposit" },
   },
 ];
 
@@ -41,6 +42,13 @@ export function normalizeRecord(body: any): any {
   const out = walk(body);
   if (out?.order && "createdAt" in out.order) out.order.createdAt = "<TIME>";
   return out;
+}
+
+/** "deposit" for the stand-in Stripe page; otherwise the hash route, code blanked. */
+export function normalizeLanding(url: string, code: string): string {
+  if (url.startsWith("https://stand-in.test/deposit")) return "deposit";
+  const hash = url.includes("#") ? url.slice(url.indexOf("#")) : url;
+  return code ? hash.split(code).join("<CODE>") : hash;
 }
 
 /** Every leaf path where a and b differ, as "path: a → b" (JSON values). */
