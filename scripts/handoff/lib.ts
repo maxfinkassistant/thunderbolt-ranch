@@ -85,6 +85,9 @@ export function classifyChanges(files: { status: string; path: string }[]) {
 }
 
 const WEB = new Set(["jpg", "jpeg", "png", "webp", "avif", "gif", "svg"]);
+/* Camera and phone formats too, so a stray HEIC gets caught rather than ignored. */
+const IMAGE = new Set([...WEB, "heic", "heif", "tif", "tiff", "bmp", "dng", "raw", "cr2", "nef", "arw"]);
+export const isImage = (path: string) => IMAGE.has(path.split(".").pop()!.toLowerCase());
 export const LARGE_BYTES = 512000;
 
 export function photoReport(files: { path: string; bytes: number }[]) {

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   findDriveRoot, resolveRoot, roundFolderName, listRounds, nextRound,
-  classifyChanges, photoReport, GUARDED, LOOK_ONLY,
+  classifyChanges, photoReport, isImage, GUARDED, LOOK_ONLY,
 } from "./lib";
 
 const temps: string[] = [];
@@ -118,6 +118,11 @@ describe("photoReport", () => {
     expect(r.totalMB).toBe(1.5);
     expect(photoReport([]).totalMB).toBe(0);
   });
+});
+
+test("isImage covers web and phone photo formats, not other public files", () => {
+  for (const p of ["a.jpg", "b.JPEG", "c.png", "d.webp", "e.heic", "f.HEIF", "g.tif", "h.dng"]) expect(isImage(p)).toBe(true);
+  for (const p of ["sitemap.xml", "robots.txt", "ccmc-cut-sheet.pdf", "favicon.ico.bak"]) expect(isImage(p)).toBe(false);
 });
 
 test.todo("CLAUDE.md lists every guarded path", () => {

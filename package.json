@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "parity": "bun --preload=./scripts/localstorage-shim.ts scripts/parity.ts",
     "payments": "bun scripts/payments.ts",
-    "preview:build": "bun scripts/handoff/preview-build.ts"
+    "preview:build": "bun scripts/handoff/preview-build.ts",
+    "round": "bun scripts/handoff/round.ts"
   },
   "dependencies": {
     "pdf-lib": "^1.17.1",
