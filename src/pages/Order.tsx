@@ -160,7 +160,7 @@ export default function Order() {
           {Object.values(SHARES).map((s) => {
             const on = share === s.id;
             return (
-              <button key={s.id} onClick={() => setShare(s.id)} className={"share-card" + (on ? " on" : "")}>
+              <button key={s.id} data-flow={`share-${s.id}`} onClick={() => setShare(s.id)} className={"share-card" + (on ? " on" : "")}>
                 {s.id === "half" && <span className="share-badge">Most popular</span>}
                 <div className="d">{s.label} beef</div>
                 <div className="d" style={{ fontSize: "2rem", marginTop: 6, color: on ? "var(--brass)" : "var(--rust)" }}>
@@ -204,10 +204,10 @@ export default function Order() {
           <div className="decision" style={{ marginBottom: "var(--space-lg)" }}>
             <span className="tag" style={{ color: "var(--rust)" }}>Ordering with friends?</span>
             <div className="opts" style={{ marginTop: "var(--space-sm)" }}>
-              <button className={"opt" + (!organize ? " on" : "")} onClick={() => setOrganize(false)}>
+              <button data-flow="organize-no" className={"opt" + (!organize ? " on" : "")} onClick={() => setOrganize(false)}>
                 <div className="lbl">Just me</div><div className="det">{money(DEPOSIT)} deposit · {money2(SHARE_RATES[share])}/lb</div>
               </button>
-              <button className={"opt" + (organize ? " on" : "")} onClick={() => setOrganize(true)}>
+              <button data-flow="organize-yes" className={"opt" + (organize ? " on" : "")} onClick={() => setOrganize(true)}>
                 <div className="lbl">I'm organizing a group</div><div className="det">friends join with your code · everyone pays less</div>
               </button>
             </div>
@@ -216,7 +216,7 @@ export default function Order() {
                 <div className="tag" style={{ color: "var(--mute)", margin: "var(--space-sm) 0" }}>What are you filling together?</div>
                 <div className="chips">
                   {(share === "quarter" ? (["half", "whole"] as GroupTarget[]) : (["whole"] as GroupTarget[])).map((t) => (
-                    <button key={t} className={"chip" + (target === t ? " on" : "")} onClick={() => setTarget(t)}>
+                    <button key={t} data-flow={`target-${t}`} className={"chip" + (target === t ? " on" : "")} onClick={() => setTarget(t)}>
                       {t === "half" ? "A half — 2 quarters" : "A whole — 4 quarters (or 2 halves)"}
                     </button>
                   ))}
@@ -226,10 +226,10 @@ export default function Order() {
                 </p>
                 <div className="tag" style={{ color: "var(--mute)", margin: "var(--space-md) 0 var(--space-sm)" }}>The deposit</div>
                 <div className="opts">
-                  <button className={"opt" + (groupDeposit ? " on" : "")} onClick={() => setGroupDeposit(true)}>
+                  <button data-flow="group-deposit-yes" className={"opt" + (groupDeposit ? " on" : "")} onClick={() => setGroupDeposit(true)}>
                     <div className="lbl">{money(GROUP_DEPOSIT)} from me, covers the group</div><div className="det">friends reserve with no deposit · credited to your invoice</div>
                   </button>
-                  <button className={"opt" + (!groupDeposit ? " on" : "")} onClick={() => setGroupDeposit(false)}>
+                  <button data-flow="group-deposit-no" className={"opt" + (!groupDeposit ? " on" : "")} onClick={() => setGroupDeposit(false)}>
                     <div className="lbl">{money(DEPOSIT)} each</div><div className="det">every order pays its own deposit</div>
                   </button>
                 </div>
@@ -270,7 +270,7 @@ export default function Order() {
 
         <div className="hero-actions" style={{ marginTop: 0 }}>
           <Link to="/" className="btn btn-ghost">Back</Link>
-          <button className="btn btn-solid btn-big" disabled={!share} onClick={next}>
+          <button data-flow="next" className="btn btn-solid btn-big" disabled={!share} onClick={next}>
             Build my cut sheet
           </button>
         </div>
@@ -338,17 +338,17 @@ export default function Order() {
               ] as const).map(([k, label, ac]) => (
                 <div className="field" key={k}>
                   <label htmlFor={`o-${k}`}>{label}</label>
-                  <input id={`o-${k}`} value={who[k]} autoComplete={ac}
+                  <input id={`o-${k}`} data-flow={`field-${k}`} value={who[k]} autoComplete={ac}
                     onChange={(e) => setWho({ ...who, [k]: e.target.value })} />
                 </div>
               ))}
               <div className="field">
                 <label htmlFor="o-ref">Friend's code (optional)</label>
-                <input id="o-ref" value={referral} placeholder="TR-______" className="mono"
+                <input id="o-ref" data-flow="referral" value={referral} placeholder="TR-______" className="mono"
                   onChange={(e) => setReferral(e.target.value.toUpperCase())} />
                 <span className="small mute">Ordering with someone? Their code puts you in their group and everyone pays less.</span>
               </div>
-              <button className="btn btn-dark btn-wide" disabled={placing || !who.name || !who.email || !who.phone} onClick={place}>
+              <button data-flow="place" className="btn btn-dark btn-wide" disabled={placing || !who.name || !who.email || !who.phone} onClick={place}>
                 {placing ? "Saving…" : depositAmount > 0 ? `Pay ${money(depositAmount)} ${depositKind === "group" ? "group " : ""}deposit & reserve` : "Reserve — deposit covered by the group"}
               </button>
               {placeError && <p className="small" style={{ color: "var(--rust)" }}>{placeError}</p>}
@@ -537,11 +537,11 @@ export default function Order() {
                 <div className="note">{c.help}</div>
               </div>
               <div className="keep-btns" role="group" aria-label={`${c.name}: keep or grind`}>
-                <button className={"keep-btn" + (v === "yes" ? " on" : "")} aria-pressed={v === "yes"}
+                <button data-flow="keep" className={"keep-btn" + (v === "yes" ? " on" : "")} aria-pressed={v === "yes"}
                   onClick={() => setExtra(c.id, "yes")}>
                   Keep it{c.popular === "yes" && <Popular />}
                 </button>
-                <button className={"keep-btn grind" + (v === "grind" ? " on" : "")} aria-pressed={v === "grind"}
+                <button data-flow="grind" className={"keep-btn grind" + (v === "grind" ? " on" : "")} aria-pressed={v === "grind"}
                   onClick={() => setExtra(c.id, "grind")}>
                   Grind it{c.popular === "grind" && <Popular />}
                 </button>
@@ -704,7 +704,7 @@ export default function Order() {
 
       <div className="wizard-nav">
         <button className="btn btn-ghost" onClick={back}>Back</button>
-        <button className="btn btn-solid" onClick={next} disabled={blocked}>
+        <button data-flow="next" className="btn btn-solid" onClick={next} disabled={blocked}>
           {q === QUESTIONS.length - 1 ? "Review my order" : "Next"}
         </button>
       </div>
