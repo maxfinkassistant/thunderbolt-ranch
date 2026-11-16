@@ -1,5 +1,5 @@
 import { NavLink, Link, Outlet } from "react-router-dom";
-import { RANCH_CONTACT, PROCESSOR, PAYABLE_TO, ASSET, SEASONS, CURRENT_SEASON, NEXT_SEASON } from "../data/config";
+import { RANCH_CONTACT, PROCESSOR, PAYABLE_TO, ASSET, SEASONS, CURRENT_SEASON, NEXT_SEASON, PREVIEW_LABEL } from "../data/config";
 import { useAvailability, seasonFull } from "../lib/availability";
 import SteerCount from "./SteerCount";
 
@@ -9,6 +9,7 @@ export default function Layout() {
   const next = SEASONS[NEXT_SEASON];
   return (
     <>
+      {PREVIEW_LABEL && <div className="preview-banner" role="status">{PREVIEW_LABEL}</div>}
       <div className="site-banner">
         {seasonFull(a) ? (
           <>{season.label.toUpperCase()} IS FULLY RESERVED · <b>NOW BOOKING {next.name.toUpperCase()}</b> — PICKUP {next.pickup.toUpperCase()}</>

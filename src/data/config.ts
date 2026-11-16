@@ -585,6 +585,8 @@ export const CUT_MEDIA: Record<string, CutMedia> = {
 
 export const BACKEND_URL = import.meta.env.VITE_BACKEND_URL ?? "";
 export const STRIPE_PAYMENT_LINK = import.meta.env.VITE_STRIPE_PAYMENT_LINK ?? "";
+/* Set only by `bun run preview:build`: a review build says so on every page. */
+export const PREVIEW_LABEL = import.meta.env.VITE_PREVIEW_LABEL ?? "";
 
 /** Base path for static assets (GitHub Pages serves under /repo/). */
 export const ASSET = (p: string) => `${import.meta.env.BASE_URL}${p.replace(/^\//, "")}`;

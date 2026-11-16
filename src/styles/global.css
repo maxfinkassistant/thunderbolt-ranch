@@ -154,6 +154,18 @@ h3.d { font-size: 1.4rem; }
   letter-spacing: 0.1em;
 }
 .site-banner b { color: var(--brass); font-weight: 500; }
+/* review builds only (VITE_PREVIEW_LABEL) — never set on the live site */
+.preview-banner {
+  background: var(--rust);
+  color: var(--on-dark);
+  text-align: center;
+  padding: 6px var(--page-x);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
 
 .site-header {
   display: flex;
