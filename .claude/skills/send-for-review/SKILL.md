@@ -43,9 +43,9 @@ fails, explain it in plain English and fix it with her; don't skip ahead.
      `{"angus-steer.jpg": "angus-steer.jpg", "photos/herd.jpg": "photos/herd.jpg", …}`.
      List them with `cd dist-preview && find . -type f ! -name index.html`.
    - `description`: "Elizabeth's design preview of thunderboltbeef.com, round N".
-   - **The first time** (no `.handoff/state.json`): use the title
-     "Thunderbolt Site Preview" and `icon: "ranch"`. Save the URL it returns to
-     `.handoff/state.json` as `{"previewUrl": "<url>"}`.
+   - **The first time** (no `.handoff/state.json`): add `icon: "ranch"`. (The link's name
+     comes from the page title, which the preview build sets to the banner label.) Save
+     the URL it returns to `.handoff/state.json` as `{"previewUrl": "<url>"}`.
    - **Every round after that:** publish to the saved `previewUrl` so the link never
      changes. In a new conversation, read that artifact first (`action: "read"`). If a
      photo was removed since the last round, pass its path as `null` in `files`.

@@ -19,4 +19,12 @@ const proc = Bun.spawn(["bunx", "vite", "build", "--outDir", "dist-preview", "--
   stdout: "inherit",
   stderr: "inherit",
 });
-process.exit(await proc.exited);
+const code = await proc.exited;
+if (code === 0) {
+  /* the artifact takes its name from <title>, so each preview says what it is */
+  const index = new URL("../../dist-preview/index.html", import.meta.url).pathname;
+  const html = await Bun.file(index).text();
+  const safe = label.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
+  await Bun.write(index, html.replace(/<title>[^<]*<\/title>/, `<title>Thunderbolt Ranch — ${safe}</title>`));
+}
+process.exit(code);

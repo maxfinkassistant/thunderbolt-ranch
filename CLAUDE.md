@@ -70,11 +70,14 @@ so in the notes.
    `Photos/` first, so Max has every original.
 2. **Web versions.** Put these in `public/photos/` with lowercase-hyphen names
    (`herd-at-sunset.jpg`):
-   - `sips -s format jpeg -s formatOptions 80 -Z 2400 "<original>" --out public/photos/<name>.jpg`
+   - `sips -g pixelWidth -g pixelHeight "<original>"`: check the size first.
+   - `sips -s format jpeg -s formatOptions 80 "<original>" --out public/photos/<name>.jpg`,
+     adding `-Z 2400` only when the long edge is over 2400 px. `-Z` also enlarges smaller
+     photos, which only makes the file bigger.
    - `exiftool -gps:all= -overwrite_original public/photos/<name>.jpg`
 
-   The second command strips location data, because the site is public. Aim for under
-   500 KB; if a photo is bigger, drop the quality to 70 or the long edge to 1800.
+   The last command strips location data, because the site is public. Aim for under
+   500 KB; if a photo is bigger, drop the quality to 70 or the long edge (`-Z`) to 1800.
 3. **Using them.** Reference a photo with `ASSET("photos/<name>.jpg")` (from
    `src/data/config.ts`), always with real alt text. Never commit HEIC, TIFF or RAW
    files: the round won't send.

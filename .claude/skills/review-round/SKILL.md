@@ -54,9 +54,9 @@ repo root, and run the long checks (order-check takes about 2 minutes) in the ba
    - `file_path`: `dist-preview/index.html`
    - `root`: `dist-preview`
    - `files`: every other file in `dist-preview` mapped to itself
-   - The first time, title it "Thunderbolt Site — Ready to Ship" with `icon: "ranch"`,
-     and save the URL to `.handoff/state.json` as `readyUrl`. After that, read and
-     publish to that URL.
+   - The first time, add `icon: "ranch"` (the name comes from the page title, "Thunderbolt
+     Ranch — Ready to ship · round N") and save the URL to `.handoff/state.json` as
+     `readyUrl`. After that, read and publish to that URL.
    - If Max says Josh can't open it:
      `bun run screenshots dist-preview .handoff/shots/<round> --pdf "<round folder>/screenshots.pdf"`
      puts a PDF in the round's Drive folder.
