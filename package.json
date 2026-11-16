@@ -12,7 +12,8 @@
     "preview:build": "bun scripts/handoff/preview-build.ts",
     "round": "bun scripts/handoff/round.ts",
     "intake": "bun scripts/handoff/intake.ts",
-    "order-check": "bun scripts/handoff/order-check.ts"
+    "order-check": "bun scripts/handoff/order-check.ts",
+    "screenshots": "bun scripts/handoff/screenshots.ts"
   },
   "dependencies": {
     "pdf-lib": "^1.17.1",
