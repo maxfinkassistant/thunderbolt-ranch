@@ -47,7 +47,9 @@ repo root, and run the long checks (order-check takes about 2 minutes) in the ba
    - `bun run screenshots dist-preview .handoff/shots/<round>`, then Read every PNG
      (desktop and phone, including the Ranch Office) and note anything broken or off-brand.
    - Start `preview_start christensen-ranch` and walk the order flow to the deposit
-     button, without placing an order. Check the console for errors.
+     button, without placing an order. Check the console for errors. Also try the
+     cut-sheet PDF download here: download buttons do nothing inside a preview link, so
+     this is the only place they get checked.
 
 7. **Publish the ready-to-ship preview** with the Artifact tool, from exactly what
    would ship:
@@ -57,7 +59,8 @@ repo root, and run the long checks (order-check takes about 2 minutes) in the ba
    - The first time, add `icon: "ranch"` (the name comes from the page title, "Thunderbolt
      Ranch — Ready to ship · round N") and save the URL to `.handoff/state.json` as
      `readyUrl`. After that, read and publish to that URL.
-   - If Max says Josh can't open it:
+   - Opening a preview link needs a claude.ai login, and the link must be shared from
+     its Share menu (Max does that). If Josh can't open it:
      `bun run screenshots dist-preview .handoff/shots/<round> --pdf "<round folder>/screenshots.pdf"`
      puts a PDF in the round's Drive folder.
 

@@ -25,6 +25,9 @@ if (code === 0) {
   const index = new URL("../../dist-preview/index.html", import.meta.url).pathname;
   const html = await Bun.file(index).text();
   const safe = label.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
-  await Bun.write(index, html.replace(/<title>[^<]*<\/title>/, `<title>Thunderbolt Ranch — ${safe}</title>`));
+  /* The artifact publisher refuses a raw U+FFFD. pdf-lib's bundle has a few, all inside
+     JS string literals, where the � escape means the same character. */
+  const titled = html.replace(/<title>[^<]*<\/title>/, `<title>Thunderbolt Ranch — ${safe}</title>`);
+  await Bun.write(index, titled.replaceAll("�", "\\uFFFD"));
 }
 process.exit(code);
