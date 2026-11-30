@@ -68,6 +68,10 @@ fails, explain it in plain English and fix it with her; don't skip ahead.
      to drag that round folder into `Thunderbolt Website/Rounds/` in Google Drive.
 
 9. **Tell her what to send.** Give her the preview link and the Drive folder, and say
-   it's ready for Max and Josh. If she has the Gmail connector, offer to draft an email
+   it's ready for Max and Josh.
+   - **The link only opens for people it's shared with.** The first time, tell her to
+     open the preview link, use its Share menu, and add the email each of them signs in
+     to Claude with. (Ask them if she doesn't know it; Josh needs a free claude.ai
+     account.) It's the same link every round, so this is a one-time step. If she has the Gmail connector, offer to draft an email
    to them with the link and a two-line summary of the notes. Leave it as a draft; she
    sends it herself.
