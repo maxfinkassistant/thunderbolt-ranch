@@ -88,7 +88,8 @@ PHASE 3 — The Thunderbolt Ranch website
   change, what stays with Max, how photos are handled and how I send work for review.
 - If ~/thunderbolt-ranch/.claude/skills/send-for-review/SKILL.md doesn't exist yet, Max
   hasn't finished the review kit: tell me that, skip to PHASE 4, and when I later say
-  "continue setup", come back and finish PHASE 3.
+  "continue setup", first get his latest code (cd ~/thunderbolt-ranch && git fetch origin
+  && git rebase origin/main), then come back and finish PHASE 3.
 - Run: bun run round next. It should print just a number. If it also says the Drive
   folder wasn't found, the shared folder isn't syncing yet: go back to the Google Drive
   step.
