@@ -159,8 +159,12 @@ export const QUALITY =
    Angus conformation photo, warm-toned, in /public). Swap for
    ranch photos when available.                                 */
 
+/* A review preview can't load outside images (the artifact viewer blocks them), so a
+   preview build points at local copies that `bun run preview:build` downloads. */
 const u = (id: string, w = 900) =>
-  `https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`;
+  import.meta.env.VITE_PREVIEW_LABEL
+    ? `${import.meta.env.BASE_URL}stock/${id}-${w}.jpg`
+    : `https://images.unsplash.com/${id}?q=80&w=${w}&auto=format&fit=crop`;
 
 export const IMAGES = {
   heroPlains: u("photo-1774029991779-0654d1da02f1", 1600),
