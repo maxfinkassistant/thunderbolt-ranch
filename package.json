@@ -8,7 +8,13 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "parity": "bun --preload=./scripts/localstorage-shim.ts scripts/parity.ts",
-    "payments": "bun scripts/payments.ts"
+    "payments": "bun scripts/payments.ts",
+    "preview:build": "bun scripts/handoff/preview-build.ts",
+    "round": "bun scripts/handoff/round.ts",
+    "intake": "bun scripts/handoff/intake.ts",
+    "order-check": "bun scripts/handoff/order-check.ts",
+    "screenshots": "bun scripts/handoff/screenshots.ts",
+    "review-checks": "bun scripts/handoff/review-checks.ts"
   },
   "dependencies": {
     "pdf-lib": "^1.17.1",
@@ -20,6 +26,7 @@
     "@types/react": "^18.3.3",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",
+    "playwright": "1.65.1",
     "typescript": "^5.5.3",
     "vite": "^5.4.0",
     "vite-plugin-singlefile": "^2.3.3"
