@@ -1291,16 +1291,16 @@ h3.d { font-size: 1.4rem; }
 .tracker-note b { color: var(--ink); }
 .tracker.compact { margin-top: 0; max-width: none; }
 
-/* hero: headline + pitch on the left, tracker over the diagram on the
-   right; one column on a phone, with the tracker right under the headline */
+/* hero (under the header photo): pitch over the tracker on the left, the
+   diagram on the right; one column on a phone, with the tracker right
+   under the header photo */
 .hero-text, .hero-side { display: grid; gap: var(--space-lg); min-width: 0; }
 .hero .tracker { margin-top: 0; max-width: none; }
 @media (max-width: 900px) {
   .hero-text, .hero-side { display: contents; }
-  .hero-head { order: 1; }
-  .hero .tracker { order: 2; }
-  .hero-body { order: 3; }
-  .hero .diagram-card { order: 4; }
+  .hero .tracker { order: 1; }
+  .hero-body { order: 2; }
+  .hero .diagram-card { order: 3; }
 }
 
 /* ---------------- take-home + total cost cards ---------------- */
@@ -1635,3 +1635,396 @@ h3.d { font-size: 1.4rem; }
 .contact-edit { display: grid; gap: 6px; min-width: 220px; }
 .contact-field { display: grid; gap: 2px; font-size: 0.8rem; color: var(--mute); }
 .contact-field .admin-input { width: 100%; color: var(--ink); }
+
+/* ============================================================
+   Round 1 (Elizabeth): ranch photography on the home page.
+   Storefront-only selectors; nothing here reaches the Ranch Office.
+   ============================================================ */
+
+/* header photo with the Colorado headline over the sky */
+.ranch-header {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(460px, 70vh, 720px);
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  background: var(--dark);
+  color: var(--on-dark);
+}
+.ranch-header-photo {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: 70% 72%;
+}
+/* darken the sky behind the words, leave the riders and herd clear */
+.ranch-header::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to right, oklch(18% 0.02 70 / 0.7), oklch(18% 0.02 70 / 0.45) 50%, oklch(18% 0.02 70 / 0) 78%),
+    linear-gradient(to bottom, oklch(18% 0.02 70 / 0.25), oklch(18% 0.02 70 / 0) 40%);
+}
+.ranch-header-inner {
+  width: 100%;
+  max-width: calc(var(--wide) + 2 * var(--page-x));
+  margin: 0 auto;
+  padding: var(--space-3xl) var(--page-x) clamp(120px, 18vh, 200px);
+}
+.ranch-header h1 {
+  font-size: clamp(2.5rem, 6vw, 4.6rem);
+  max-width: 18ch;
+  text-shadow: 0 1px 24px oklch(15% 0.02 70 / 0.35);
+}
+.ranch-header-sub {
+  margin-top: var(--space-md);
+  font-size: clamp(1.3rem, 2.4vw, 1.85rem);
+  color: oklch(92% 0.04 90);
+  text-shadow: 0 1px 16px oklch(15% 0.02 70 / 0.4);
+}
+.ranch-header .btn-ghost { color: var(--on-dark); border-color: oklch(93% 0.015 92 / 0.7); background: oklch(18% 0.02 70 / 0.45); }
+.ranch-header .btn-ghost:hover:not(:disabled) { border-color: var(--on-dark); background: oklch(18% 0.02 70 / 0.6); }
+@media (max-width: 700px) {
+  .ranch-header { align-items: flex-start; min-height: clamp(520px, 68vh, 600px); }
+  .ranch-header h1 { font-size: clamp(2rem, 9.6vw, 2.5rem); }
+  .ranch-header-photo { object-position: 78% center; }
+  .ranch-header::after {
+    background: linear-gradient(to bottom, oklch(18% 0.02 70 / 0.72), oklch(18% 0.02 70 / 0.5) 45%, oklch(18% 0.02 70 / 0) 70%);
+  }
+  .ranch-header-inner { padding-top: var(--space-2xl); padding-bottom: var(--space-2xl); }
+  .ranch-header .btn-big { padding: 14px 22px; }
+}
+
+/* the Colorado band now carries a real <img> (with alt text) */
+.photo-band > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  object-position: center 60%;
+}
+/* home page band: shade the left side too, so the words stay clear of the bright horizon */
+.photo-band-left::after {
+  background:
+    linear-gradient(to right, oklch(20% 0.02 70 / 0.78), oklch(20% 0.02 70 / 0.6) 40%, oklch(20% 0.02 70 / 0) 70%),
+    linear-gradient(to top, oklch(20% 0.02 70 / 0.72), oklch(20% 0.02 70 / 0.05) 55%),
+    linear-gradient(oklch(20% 0.02 70 / 0.3), oklch(20% 0.02 70 / 0.3));
+}
+.photo-band-left .tag { color: oklch(92% 0.04 90); }
+.photo-band-left .tag, .photo-band-left h2 { text-shadow: 0 1px 12px oklch(15% 0.02 70 / 0.55); }
+/* on a phone the words would cover the rancher, so the photo sits above them */
+@media (max-width: 700px) {
+  .photo-band-left { display: block; min-height: 0; background: var(--dark); }
+  .photo-band-left::after { display: none; }
+  .photo-band-left > img { position: static; height: auto; aspect-ratio: 4 / 3; object-position: 60% center; }
+  .photo-band-left .photo-band-inner { padding-top: var(--space-lg); }
+}
+
+/* a photo across the top of a "why" card, edge to edge inside its border */
+.three-photo {
+  width: calc(100% + 2 * var(--space-lg));
+  max-width: none;
+  margin: calc(-1 * var(--space-lg)) calc(-1 * var(--space-lg)) var(--space-lg);
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+/* three ranch photos between pricing and the cut sheet */
+.photo-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.photo-strip img { width: 100%; height: clamp(220px, 26vw, 400px); object-fit: cover; }
+@media (max-width: 700px) {
+  .photo-strip { grid-template-columns: 1fr 1fr; }
+  .photo-strip img:first-child { grid-column: 1 / -1; }
+  .photo-strip img { height: clamp(150px, 42vw, 240px); }
+}
+
+/* ============================================================
+   Round 1 (Elizabeth): leather storefront.
+   Palette: Antique #FAF3E0, Natural Cotton #D7CBB5, Dusky Green
+   #A6A89A, Terracotta #89523D, Leather #3E2318, plus the gold from
+   the logo's lightning bolt (#CA9E30). Scoped to .storefront (Layout
+   adds it on every customer page, never the Ranch Office) and to
+   screens only, so printed tickets stay dark-on-white.
+   Contrast (WCAG 2.1 AA) on the leather page: Antique type 13:1,
+   Natural Cotton 9:1, Dusky Green 6:1, gold lettering 5.8:1, light
+   terracotta lettering 5.9:1, Antique type on Terracotta 5.7:1,
+   Leather type on gold 5.8:1.
+   ============================================================ */
+@media screen {
+  body:has(.storefront) { background: #3E2318; }
+
+  .storefront {
+    /* the palette */
+    --antique: #FAF3E0;
+    --cotton: #D7CBB5;
+    --dusky: #A6A89A;
+    --terracotta: #89523D;
+    --terracotta-hover: #9A5C45;
+    --leather: #3E2318;
+    --gold: #CA9E30;                 /* the logo's bolt */
+    --gold-light: #D5B245;
+    --espresso: #2A160E;             /* deep panels */
+
+    /* the light-theme tokens, re-pointed */
+    --paper: var(--leather);
+    --paper-2: #452819;
+    --card: #4A2C1F;
+    --ink: var(--antique);
+    --ink-2: #EADFC8;
+    --mute: var(--cotton);
+    --line: #5E4334;
+    --line-strong: #9A8670;
+    --rust: #DE9474;                 /* terracotta lettering, light enough for leather */
+    --rust-bright: #E8A587;
+    --rust-tint: #57301F;
+    --brass: var(--gold);
+    --brass-tint: #45321A;
+    --sage: var(--dusky);
+    --sage-tint: #3F3B2C;
+    --dark: var(--espresso);         /* the dark panels */
+    --dark-2: #351D13;
+    --dark-line: #5A3E2E;
+    --on-dark: var(--antique);
+    --on-dark-mute: var(--cotton);
+
+    --font-display: "Spectral", "Iowan Old Style", Georgia, serif;
+    --font-script: "Sacramento", "Snell Roundhand", cursive;
+    /* the small capital labels ("01 · THE MONEY", tags, prices lines) used a
+       typewriter font; on customer pages they now use the site's sans serif */
+    --font-mono: "Albert Sans", "Avenir Next", system-ui, sans-serif;
+
+    color-scheme: dark;
+    background: var(--paper);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+  .storefront ::placeholder { color: var(--mute); opacity: 1; }
+
+  /* the header bar stays Antique so the black-and-gold logo shows */
+  .storefront .site-header {
+    --paper: var(--antique);
+    --ink: var(--leather);
+    --ink-2: #5A3F2E;
+    --mute: #6E5B4B;
+    --line: var(--cotton);
+    --rust: var(--terracotta);
+    color-scheme: light;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  /* fills with Antique type use the true Terracotta */
+  .storefront .btn-solid,
+  .storefront .opt.on { background: var(--terracotta); border-color: var(--terracotta); color: var(--antique); }
+  .storefront .btn-solid:hover:not(:disabled) { background: var(--terracotta-hover); border-color: var(--terracotta-hover); }
+  .storefront .opt.on .det { opacity: 0.92; }
+  .storefront .opt.on .pop { background: oklch(20% 0.03 40 / 0.25); color: var(--antique); border-color: oklch(96% 0.02 90 / 0.5); }
+  .storefront .preview-banner,
+  .storefront .confirm-num,
+  .storefront .co-legend-num { background: var(--terracotta); color: var(--antique); }
+
+  /* gold buttons carry Leather type, like the logo */
+  .storefront .btn-cta:hover:not(:disabled),
+  .storefront .site-nav a.btn-cta:hover { background: var(--gold-light); border-color: var(--gold-light); color: var(--leather); }
+  .storefront .btn-dark { border-color: oklch(96% 0.02 90 / 0.45); }
+  .storefront .weight-bar.b2 { background: #6B4A2A; }
+
+  /* Dusky Green fills are light, so their type turns Leather */
+  .storefront .organ.on,
+  .storefront .keep-btn.on,
+  .storefront .organ.check.on .cbox,
+  .storefront .group-members li.paid .group-tick { color: var(--leather); }
+  .storefront .keep-btn.grind.on { color: var(--antique); }
+  .storefront .keep-btn.on:not(.grind) .pop { background: oklch(25% 0.04 50 / 0.1); color: var(--leather); border-color: oklch(25% 0.04 50 / 0.4); }
+
+  /* selected fills sit close to the leather page, so an Antique edge marks the choice */
+  .storefront .chip.on,
+  .storefront .share-card.on,
+  .storefront .keep-btn.grind.on,
+  .storefront .opt.on { border-color: var(--antique); }
+
+  /* call-outs and notes: borders and type that suit a dark page */
+  .storefront .pop { color: var(--gold-light); border-color: #6B5226; }
+  .storefront .callout { border-color: #6B5226; }
+  .storefront .callout .tag { color: var(--gold-light); }
+  .storefront .group-note,
+  .storefront .trade-get { border-color: #6C6A58; }
+  .storefront .rate-note { border-top-color: #6C6A58; border-right-color: #6C6A58; border-bottom-color: #6C6A58; }
+  .storefront .trade-give { border-color: #7A4A36; }
+
+  /* Dusky Green outlines on cards, panels and outlined buttons */
+  .storefront .three,
+  .storefront .edge-grid .three,
+  .storefront .share-card:not(.on),
+  .storefront .diagram-card,
+  .storefront .dark-panel,
+  .storefront .split-band,
+  .storefront .sample-band,
+  .storefront .tally,
+  .storefront .pay-panel { border: 1px solid var(--dusky); }
+  .storefront .btn-ghost { border-color: var(--dusky); }
+  .storefront .split-steps > div { border-color: oklch(70% 0.02 120 / 0.55); }
+
+  /* titles: Spectral, set in capitals like the reference; long h3s stay mixed case */
+  .storefront .d { font-weight: 600; line-height: 1.12; letter-spacing: 0; }
+  .storefront h1.d,
+  .storefront h2.d { text-transform: uppercase; letter-spacing: 0.05em; }
+  .storefront h1.d { font-size: clamp(2.1rem, 4.8vw, 3.6rem); }
+  .storefront h2.d { font-size: clamp(1.5rem, 2.8vw, 2.15rem); }
+  .storefront h3.d { font-size: 1.35rem; }
+  .storefront .ranch-header h1 { font-size: clamp(2.2rem, 5vw, 4rem); max-width: none; }
+  .storefront .photo-band h2 { font-size: clamp(1.6rem, 3vw, 2.3rem); }
+
+  /* subtexts in Sacramento, in the logo's gold — kept large, because its strokes are fine */
+  .storefront .script {
+    display: block;
+    font-family: var(--font-script);
+    font-weight: 400;
+    font-size: clamp(2.1rem, 3.4vw, 2.7rem);
+    line-height: 1.05;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--gold);
+  }
+  /* over photos gold can't hold 3:1 against the bright sky, so script there is Antique */
+  .storefront .ranch-header-sub.script { font-size: clamp(2.6rem, 4.6vw, 3.6rem); color: var(--antique); margin-top: var(--space-xs); }
+  .storefront .photo-band-left .script { color: var(--antique); }
+  .storefront .three .script { margin-bottom: var(--space-2xs); }
+}
+@media screen and (max-width: 700px) {
+  .storefront .ranch-header h1 { font-size: clamp(1.45rem, 6.8vw, 2rem); }
+  /* on a phone the band's words sit below the photo, on Espresso, so gold works */
+  .storefront .photo-band-left .script { color: var(--gold); }
+}
+
+/* ============================================================
+   Round 1 (Elizabeth): home page order and the take-home chart.
+   New storefront classes only.
+   ============================================================ */
+
+/* the intro, centred under the header photo */
+.intro { padding-top: var(--space-3xl); padding-bottom: var(--space-3xl); }
+.intro-inner { max-width: 46rem; margin: 0 auto; text-align: center; display: grid; justify-items: center; gap: var(--space-lg); }
+.intro .lede { max-width: none; font-size: clamp(1.08rem, 1.6vw, 1.28rem); }
+.intro .hero-fine { justify-content: center; margin-top: 0; }
+
+/* the steer counter: a wide, centred box of outlined steers in two rows of ten */
+.intro-tracker { max-width: 60rem; margin: var(--space-2xl) auto 0; }
+.intro .tracker {
+  margin-top: 0;
+  width: 100%;
+  max-width: none;
+  padding: var(--space-lg) clamp(var(--space-md), 4vw, var(--space-2xl)) var(--space-lg);
+  border: 1.5px solid var(--dusky, var(--line-strong));
+  border-radius: 8px;
+  background: transparent;
+  text-align: center;
+}
+.intro .tracker .tag { font-size: clamp(11px, 1.1vw, 13px); letter-spacing: 0.2em; }
+.intro .tracker-count { font-size: clamp(1.35rem, 2.6vw, 2rem); margin-top: var(--space-xs); }
+.intro .tracker-herd { gap: clamp(6px, 1.4vw, 16px) clamp(6px, 1.6vw, 20px); margin-top: var(--space-lg); }
+.intro .tracker-note { font-size: clamp(0.9rem, 1.3vw, 1.08rem); margin-top: var(--space-lg); }
+
+/* the cut map gets its own section, below the Colorado band */
+.cut-map-section { padding-top: var(--space-3xl); padding-bottom: var(--space-3xl); }
+.cut-map-card { max-width: 980px; margin: 0 auto; padding: var(--space-md); }
+
+/* what you take home, and what it costs */
+.yield-chart { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); }
+@media (max-width: 860px) { .yield-chart { grid-template-columns: 1fr; } }
+.yield-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--dusky, var(--line));
+  border-radius: 6px;
+  padding: var(--space-lg) var(--space-lg) var(--space-md);
+  text-align: center;
+}
+.yield-card::before {
+  content: "";
+  position: absolute; left: var(--space-lg); right: var(--space-lg); top: -1px;
+  height: 3px; border-radius: 0 0 3px 3px;
+  background: var(--brass);
+}
+.yield-name { font-size: clamp(2.2rem, 3.4vw, 2.8rem); line-height: 1; }
+.yield-cost { font-size: clamp(2.2rem, 3.6vw, 2.9rem); color: var(--rust); line-height: 1; margin-top: var(--space-sm); }
+.yield-lbs { font-size: clamp(1.6rem, 2.6vw, 2rem); line-height: 1; margin-top: var(--space-sm); }
+.yield-cost sup, .yield-lbs sup { font-size: 0.45em; color: var(--mute); top: -0.8em; }
+.yield-caption { font-size: 0.85rem; color: var(--mute); margin-top: 6px; }
+.yield-bar {
+  margin: var(--space-lg) auto 0;
+  width: 100%;
+  height: 12px;
+  border: 1px solid var(--dusky, var(--line-strong));
+  border-radius: 999px;
+  padding: 2px;
+}
+.yield-bar span { display: block; height: 100%; border-radius: 999px; background: var(--brass); }
+.yield-facts {
+  margin-top: auto;
+  padding-top: var(--space-lg);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-sm);
+}
+.yield-facts > div { border-top: 1px solid var(--dusky, var(--line)); padding-top: var(--space-sm); }
+.yield-facts dt { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
+.yield-facts dd { font-family: var(--font-display); font-weight: 600; font-size: 1.02rem; margin-top: 2px; }
+
+/* a full-width photo with no words over it (How It Works) */
+.photo-wide img { width: 100%; height: clamp(240px, 40vw, 520px); object-fit: cover; object-position: center 62%; }
+.photo-strip img[src*="rancher-at-the-gate"] { object-position: center 30%; }
+
+/* How It Works: the steer centred on top, the cuts in a grid beneath it */
+.storefront .primal-grid { grid-template-columns: 1fr; gap: var(--space-xl); }
+.storefront .primal-map { position: static; width: 100%; max-width: 880px; margin: 0 auto; }
+.storefront .primal-head { justify-content: center; gap: var(--space-md); }
+.storefront .primal-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--space-sm); }
+.storefront .primal-row { height: 100%; }
+
+/* sizes and freezer space, one share per line */
+.size-list { list-style: none; display: grid; gap: 4px; font-size: 0.925rem; }
+.size-list b { display: inline-block; min-width: 4.5em; font-weight: 600; }
+.storefront .section:has(.primal-grid) .section-head { text-align: center; margin-left: auto; margin-right: auto; }
+
+/* the last block in a panel ("Questions?", "The quality") is a centred row under the others, to balance the box */
+.panel-questions {
+  grid-column: 1 / -1;              /* its own row under the other columns, at every width */
+  text-align: center;
+  border-top: 1px solid var(--dark-line);
+  padding-top: var(--space-lg);
+}
+/* panels with a Questions row: two even columns above it (one on a phone) */
+.dark-panel:has(.panel-questions) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 640px) { .dark-panel:has(.panel-questions) { grid-template-columns: 1fr; } }
+.panel-questions p { max-width: 60ch; margin-left: auto; margin-right: auto; }
+
+/* the counter's steers: a soft Antique outline, no fill, the same line weight at any size */
+.storefront .ts-open path { fill: none; stroke: var(--antique); stroke-width: 1.6px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.storefront .ts-tail { stroke: var(--antique); stroke-width: 1.6px; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.storefront .ts-tuft { fill: var(--antique); }
+/* on a phone, ten steers a row get too small: four rows of five instead
+   (overrides the counter's inline column count, home page only) */
+@media (max-width: 560px) { .intro .tracker-herd { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } }
+
+/* a single framed photo between sections (home: 2V3A1043) */
+.feature-photo-section { padding-top: var(--space-3xl); }
+.feature-photo { max-width: 980px; margin: 0 auto; }
+.feature-photo img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1.5px solid var(--dusky, var(--line-strong));
+}

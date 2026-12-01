@@ -1,4 +1,4 @@
-import { NavLink, Link, Outlet } from "react-router-dom";
+import { NavLink, Link, Outlet, useLocation } from "react-router-dom";
 import { RANCH_CONTACT, PROCESSOR, PAYABLE_TO, ASSET, SEASONS, CURRENT_SEASON, NEXT_SEASON, PREVIEW_LABEL } from "../data/config";
 import { useAvailability, seasonFull } from "../lib/availability";
 import SteerCount from "./SteerCount";
@@ -7,8 +7,10 @@ export default function Layout() {
   const a = useAvailability();
   const season = SEASONS[CURRENT_SEASON];
   const next = SEASONS[NEXT_SEASON];
+  /* customer pages get the charcoal storefront look; the Ranch Office keeps its own */
+  const office = useLocation().pathname.startsWith("/customers");
   return (
-    <>
+    <div className={office ? undefined : "storefront"}>
       {PREVIEW_LABEL && <div className="preview-banner" role="status">{PREVIEW_LABEL}</div>}
       <div className="site-banner">
         {seasonFull(a) ? (
@@ -44,6 +46,6 @@ export default function Layout() {
         <div>BALANCE INVOICED ONCE WEIGHED · PAID ONLINE TO {PAYABLE_TO.toUpperCase()}</div>
         <div><Link to="/customers">RANCH OFFICE</Link></div>
       </footer>
-    </>
+    </div>
   );
 }

@@ -7,7 +7,7 @@ import {
   SHARES, DEPOSIT, HANGING_RATE, TAKEHOME_RATE_EST, SHARE_RATES, GROUP_UNLOCK, takehomeRate,
   USDA_CHOICE, GROCERY_SOURCE, SEASONS, CURRENT_SEASON, NEXT_SEASON, STORAGE_NOTE,
   PROCESSOR, PAYABLE_TO, RANCH_CONTACT,
-  LIVE_TYP, STORY, QUALITY, IMAGES, PRIMALS, balanceAtPickup,
+  LIVE_TYP, STORY, QUALITY, ASSET, PRIMALS, balanceAtPickup,
   savingsFor, money, money2, moneySigned, type ShareId,
 } from "../data/config";
 
@@ -28,30 +28,64 @@ export default function Landing() {
 
   return (
     <main>
-      {/* hero */}
-      <section className="page hero wide">
-        <div className="hero-text">
-          <div className="hero-head rise">
-            <div className="tag hero-kicker">Colorado cattle · Colorado ranch · Colorado butcher</div>
-            <h1 className="d">Ranch to table.<br />One Angus at a&nbsp;time.</h1>
-          </div>
-          <div className="hero-body rise">
-            <p className="lede">{STORY}</p>
-            <div className="hero-actions">
-              <Link to="/order" className="btn btn-solid btn-big">Order beef</Link>
-              <Link to="/how-it-works" className="btn btn-ghost btn-big">How it works</Link>
-            </div>
-            <div className="hero-fine">
-              <span>FROM {money2(HANGING_RATE)}/LB HANGING WEIGHT</span>
-              <span>FROM ≈ {money2(TAKEHOME_RATE_EST)}/LB TAKE-HOME</span>
-              <span>{money(DEPOSIT)} DEPOSIT, ANY SIZE</span>
-            </div>
+      {/* header photo: Elizabeth Santo Photography, 2V3A1177 */}
+      <section className="ranch-header">
+        <img
+          className="ranch-header-photo"
+          src={ASSET("photos/riders-and-herd.jpg")}
+          alt="Two riders on horseback move a herd of black cattle across open prairie under a stormy evening sky."
+        />
+        <div className="ranch-header-inner">
+          <h1 className="d rise">Colorado cattle.<br />Colorado ranch.<br />Colorado butcher.</h1>
+          <p className="ranch-header-sub script rise rise-1">Ranch to table.</p>
+          <div className="hero-actions rise rise-2">
+            <Link to="/order" className="btn btn-solid btn-big">Order beef</Link>
+            <Link to="/how-it-works" className="btn btn-ghost btn-big">How it works</Link>
           </div>
         </div>
-        {/* on a phone the tracker sits right under the headline */}
-        <div className="hero-side">
-          <SteerTracker />
-          <div className="diagram-card rise rise-1">
+      </section>
+
+      {/* intro, centred under the header photo, with a small steer counter */}
+      <section className="page intro">
+        <div className="intro-inner rise">
+          <p className="lede">{STORY}</p>
+          <div className="hero-fine">
+            <span>FROM {money2(HANGING_RATE)}/LB HANGING WEIGHT</span>
+            <span>FROM ≈ {money2(TAKEHOME_RATE_EST)}/LB TAKE-HOME</span>
+            <span>{money(DEPOSIT)} DEPOSIT, ANY SIZE</span>
+          </div>
+        </div>
+        <div className="intro-tracker rise rise-1">
+          <SteerTracker compact columns={10} />
+        </div>
+      </section>
+
+      {/* colorado photo band: Elizabeth Santo Photography, 2V3A1052 */}
+      <section className="photo-band photo-band-left">
+        <img
+          src={ASSET("photos/walking-the-pasture.jpg")}
+          alt="A rancher in a cowboy hat walks a dirt track across open pasture toward a stock gate, under a wide gray sky."
+          loading="lazy"
+        />
+        <div className="photo-band-inner wide" style={{ paddingLeft: 0, paddingRight: 0 }}>
+          <div style={{ padding: "0 var(--page-x)" }}>
+            <span className="script">Grain finished · Pasture raised</span>
+            <h2 className="d" style={{ marginTop: "var(--space-sm)" }}>
+              All of it happens in Colorado.
+            </h2>
+            <p>
+              Pasture-raised on our ranch, grain-finished on our own pens for rich marbling,
+              and cut at Colorado Custom in Kersey. We own every animal from conception to
+              harvest: no sale barns, no middlemen.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* the cut map: Elizabeth Santo Photography, 2V3A1222 */}
+      <section className="page cut-map-section">
+        <div className="wide">
+          <div className="diagram-card cut-map-card">
             <SteerMap active={active} onPick={(k) => { setActive(k); setOpenPrimal(k); }} />
             <p className="diagram-hint">Tap a section to see what it yields in a quarter, half, or whole.</p>
           </div>
@@ -68,24 +102,24 @@ export default function Landing() {
               and the beef that goes in your freezer — cut, wrapped, and labeled.
             </p>
           </div>
-          <div className="takehome-grid">
+          <div className="yield-chart">
             {Object.values(SHARES).map((s) => (
-              <div className="takehome" key={s.id}>
-                <span className="tag">{s.label}</span>
-                <div className="takehome-pair">
-                  <div>
-                    <div className="d takehome-num takehome-cost">{money(s.total)}<sup>*</sup></div>
-                    <p className="small mute">total cost, everything included</p>
-                  </div>
-                  <div>
-                    <div className="d takehome-num">≈ {s.takehome} lb<sup>*</sup></div>
-                    <p className="small mute">of finished beef in your freezer</p>
-                  </div>
+              <article className="yield-card" key={s.id}>
+                <h3 className="script yield-name">{s.label}</h3>
+                <div className="d yield-cost">{money(s.total)}<sup>*</sup></div>
+                <p className="yield-caption">total cost, everything included</p>
+                {/* the bar is the share's take-home weight against a whole animal's */}
+                <div className="yield-bar" aria-hidden="true">
+                  <span style={{ width: `${Math.round((s.takehome / Math.max(...Object.values(SHARES).map((x) => x.takehome))) * 100)}%` }} />
                 </div>
-                <div className="takehome-rate">
-                  {money2(SHARE_RATES[s.id])}/lb hanging · ≈ {money2(takehomeRate(s.id))}/lb all in · {s.freezer} of freezer
-                </div>
-              </div>
+                <div className="d yield-lbs">≈ {s.takehome} lb<sup>*</sup></div>
+                <p className="yield-caption">of finished beef in your freezer</p>
+                <dl className="yield-facts">
+                  <div><dt>Hanging</dt><dd>{money2(SHARE_RATES[s.id])}/lb</dd></div>
+                  <div><dt>All in</dt><dd>≈ {money2(takehomeRate(s.id))}/lb</dd></div>
+                  <div><dt>Freezer</dt><dd>{s.freezer}</dd></div>
+                </dl>
+              </article>
             ))}
           </div>
           <p className="small mute" style={{ marginTop: "var(--space-md)", maxWidth: "75ch" }}>
@@ -95,6 +129,17 @@ export default function Landing() {
             your deposit; the rest is invoiced once your beef is weighed.
           </p>
         </div>
+      </section>
+
+      {/* family photo: Elizabeth Santo Photography, 2V3A1043 */}
+      <section className="page feature-photo-section">
+        <figure className="feature-photo">
+          <img
+            src={ASSET("photos/boy-in-the-ranch-truck.jpg")}
+            alt="A smiling young boy rides beside a rancher in a black hat, looking out over the prairie from the ranch truck."
+            loading="lazy"
+          />
+        </figure>
       </section>
 
       {/* one price strip */}
@@ -121,29 +166,12 @@ export default function Landing() {
               cuts, and a blend of animals.
             </p>
           </div>
-          <div>
+          <div className="panel-questions">
             <span className="tag">The quality</span>
             <div className="d" style={{ fontSize: "clamp(1.6rem,2.6vw,2rem)", lineHeight: 1.1 }}>
               Choice or Prime
             </div>
             <p className="dim">{QUALITY}</p>
-          </div>
-        </div>
-      </section>
-
-      {/* colorado photo band */}
-      <section className="photo-band" style={{ backgroundImage: `url(${IMAGES.heroPlains})` }}>
-        <div className="photo-band-inner wide" style={{ paddingLeft: 0, paddingRight: 0 }}>
-          <div style={{ padding: "0 var(--page-x)" }}>
-            <span className="tag">Grain finished · Pasture raised</span>
-            <h2 className="d" style={{ marginTop: "var(--space-sm)" }}>
-              All of it happens in Colorado.
-            </h2>
-            <p>
-              Pasture-raised on our Colorado ranch, grain-finished on our Colorado pens for
-              rich marbling, and processed locally at Colorado Custom in Kersey. We maintain
-              ownership from conception to harvest — no sale barns, no middlemen.
-            </p>
           </div>
         </div>
       </section>
@@ -236,7 +264,14 @@ export default function Landing() {
 
           <div className="threes edge-grid">
             <div className="three">
-              <div className="num">WHY IT COSTS LESS</div>
+              {/* Elizabeth Santo Photography, 2V3A1089 */}
+              <img
+                className="three-photo"
+                src={ASSET("photos/working-the-herd.jpg")}
+                alt="A rancher on a sorrel horse works through a herd of black cattle under a dark, stormy sky."
+                loading="lazy"
+              />
+              <div className="script">Why it costs less</div>
               <h3 className="d">No middleman, no markup stack</h3>
               <p>
                 Grocery beef passes through a packer, a distributor, a truck, and a store with
@@ -246,7 +281,14 @@ export default function Landing() {
               </p>
             </div>
             <div className="three">
-              <div className="num">WHY IT'S BETTER</div>
+              {/* Elizabeth Santo Photography, 2V3A1214 */}
+              <img
+                className="three-photo"
+                src={ASSET("photos/angus-in-pasture.jpg")}
+                alt="A black Angus with an ear tag stands in the pasture, looking straight at the camera."
+                loading="lazy"
+              />
+              <div className="script">Why it's better</div>
               <h3 className="d">One Angus, not a blend</h3>
               <p>
                 Store beef is a blend of animals from who-knows-where, cut for the shelf. Yours is
@@ -301,7 +343,7 @@ export default function Landing() {
           </p>
           <div className="split-band">
             <div>
-              <span className="tag">Split a steer with friends</span>
+              <span className="script">Split a steer with friends</span>
               <h3 className="d" style={{ marginTop: "var(--space-xs)" }}>Bring {friendsToHalf} friend and you both pay the half rate. Bring {friendsToWhole} and it's the whole rate.</h3>
               <p className="small">
                 Every order comes with a code. Friends enter it at checkout and join your group — four quarters
@@ -320,6 +362,25 @@ export default function Landing() {
             <span className="small mute">{season.label} harvest · pickup {season.pickupText}.</span>
           </div>
         </div>
+      </section>
+
+      {/* photo strip: Elizabeth Santo Photography, 2V3A1094 / 2V3A1267 / 2V3A1203 */}
+      <section className="photo-strip" aria-label="Photos from the ranch">
+        <img
+          src={ASSET("photos/herd-at-dusk.jpg")}
+          alt="A herd of black cattle grazing on the prairie at dusk, under a low green-gray sky."
+          loading="lazy"
+        />
+        <img
+          src={ASSET("photos/bridling-the-gray.jpg")}
+          alt="A rancher in a black hat slips a bridle onto a gray horse."
+          loading="lazy"
+        />
+        <img
+          src={ASSET("photos/two-riders.jpg")}
+          alt="Two riders, on a chestnut horse and a gray, smile from the saddle on the open prairie."
+          loading="lazy"
+        />
       </section>
 
       {/* choosing your cuts */}
@@ -344,7 +405,7 @@ export default function Landing() {
 
           <div className="sample-band">
             <div>
-              <span className="tag">See one before you build one</span>
+              <span className="script">See one before you build one</span>
               <h3 className="d" style={{ marginTop: "var(--space-xs)" }}>A finished cut sheet, start to finish</h3>
               <p className="small">
                 This is a real sample order — the same page you'll get after you reserve. Every
@@ -399,7 +460,7 @@ export default function Landing() {
               </p>
               <p className="dim">Deposit and balance are both paid online — bank (no fee) or card.</p>
             </div>
-            <div>
+            <div className="panel-questions">
               <span className="tag">Questions?</span>
               <p>Email us — <a href={`mailto:${RANCH_CONTACT.email}`}>{RANCH_CONTACT.email}</a>.</p>
               <p className="dim">Pickup only — everything comes frozen, vacuum-sealed, labeled and boxed. Just leave room in the vehicle.</p>

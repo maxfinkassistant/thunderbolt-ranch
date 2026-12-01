@@ -5,7 +5,7 @@ import {
   SHARES, DEPOSIT, HANGING_RATE, TAKEHOME_RATE_EST,
   SEASONS, CURRENT_SEASON, NEXT_SEASON, STORAGE_NOTE,
   PROCESSOR, PAYABLE_TO, RANCH_CONTACT,
-  PRIMALS, savingsFor, money, money2, type ShareId,
+  PRIMALS, ASSET, savingsFor, money, money2, type ShareId,
 } from "../data/config";
 
 const SEASON = SEASONS[CURRENT_SEASON];
@@ -61,7 +61,7 @@ export default function HowItWorks() {
       {/* intro */}
       <section className="page section" style={{ paddingBottom: "var(--space-xl)" }}>
         <div className="wide">
-          <div className="tag" style={{ color: "var(--rust)", marginBottom: "var(--space-md)" }}>How it works</div>
+          <div className="script" style={{ marginBottom: "var(--space-sm)" }}>How it works</div>
           <h1 className="d" style={{ fontSize: "clamp(2.2rem,5vw,3.6rem)", maxWidth: "20ch" }}>
             Get to know your beef. From ranch to table.
           </h1>
@@ -71,6 +71,14 @@ export default function HowItWorks() {
             in your freezer. Here's the whole process, start to finish.
           </p>
         </div>
+      </section>
+
+      {/* wide photo: Elizabeth Santo Photography, 2V3A1118 */}
+      <section className="photo-wide">
+        <img
+          src={ASSET("photos/riders-on-the-horizon.jpg")}
+          alt="Two riders and a handful of black cattle on the open prairie, under a long band of evening light."
+        />
       </section>
 
       {/* the 5 steps */}
@@ -104,7 +112,6 @@ export default function HowItWorks() {
         <div className="wide">
           <div className="section-head">
             <h2 className="d">Why this beats the grocery store</h2>
-            <p>Three reasons, and none of them require a spreadsheet.</p>
           </div>
           <div className="threes">
             <div className="three">
@@ -146,14 +153,33 @@ export default function HowItWorks() {
         </div>
       </section>
 
+      {/* photo strip: Elizabeth Santo Photography, 2V3A1257 / 2V3A1046 / 2V3A1187 */}
+      <section className="photo-strip" aria-label="Photos from the ranch">
+        <img
+          src={ASSET("photos/gray-horse.jpg")}
+          alt="Close-up of a gray ranch horse in a leather bridle, with the prairie behind."
+          loading="lazy"
+        />
+        <img
+          src={ASSET("photos/rancher-at-the-gate.jpg")}
+          alt="A rancher in a black hat and boots leans on a green pasture gate, looking out over the grass."
+          loading="lazy"
+        />
+        <img
+          src={ASSET("photos/riders-on-the-hill.jpg")}
+          alt="Two riders, one on a gray horse, work a few cattle along a hilltop under a dark sky."
+          loading="lazy"
+        />
+      </section>
+
       {/* what's in the box */}
       <section className="page section section-tint">
         <div className="wide">
           <div className="section-head">
             <h2 className="d">What comes out of one animal</h2>
             <p>
-              Nine sections, nine decisions on your cut sheet. Tap the steer or a card to see
-              what each one turns into — and switch the size to see your share.
+              Tap the steer or a card to see what each one turns into, and switch the size
+              to see your share.
             </p>
           </div>
           <div className="primal-grid">
@@ -200,14 +226,18 @@ export default function HowItWorks() {
 
       {/* logistics */}
       <section className="page section">
-        <div className="wide dark-panel">
+        <div className="wide">
+        <div className="section-head">
+          <h2 className="d">Helpful info</h2>
+        </div>
+        <div className="dark-panel">
           <div>
             <span className="tag">Sizes &amp; freezer space</span>
-            <p>
-              Quarter: ~{SHARES.quarter.takehome} lb ({SHARES.quarter.freezer}) ·
-              Half: ~{SHARES.half.takehome} lb ({SHARES.half.freezer}) ·
-              Whole: ~{SHARES.whole.takehome} lb ({SHARES.whole.freezer}).
-            </p>
+            <ul className="size-list">
+              <li><b>Quarter</b> ~{SHARES.quarter.takehome} lb ({SHARES.quarter.freezer})</li>
+              <li><b>Half</b> ~{SHARES.half.takehome} lb ({SHARES.half.freezer})</li>
+              <li><b>Whole</b> ~{SHARES.whole.takehome} lb ({SHARES.whole.freezer})</li>
+            </ul>
             <p className="dim">{money(DEPOSIT)} deposit for any size, applied to your total.</p>
           </div>
           <div>
@@ -215,11 +245,12 @@ export default function HowItWorks() {
             <p>{PROCESSOR.name}, {PROCESSOR.address}. Deposit and balance paid to {PAYABLE_TO}.</p>
             <p className="dim">Pickup only, {SEASON.pickupText}. {STORAGE_NOTE}</p>
           </div>
-          <div>
+          <div className="panel-questions">
             <span className="tag">Questions?</span>
             <p>Email us — <a href={`mailto:${RANCH_CONTACT.email}`}>{RANCH_CONTACT.email}</a>.</p>
             <p className="dim">Happy to talk cuts, freezer space, or which size fits your family.</p>
           </div>
+        </div>
         </div>
       </section>
 
