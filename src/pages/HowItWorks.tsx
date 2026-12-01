@@ -2,10 +2,11 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import SteerMap from "../components/SteerMap";
 import {
-  SHARES, DEPOSIT, HANGING_RATE, TAKEHOME_RATE_EST,
+  SHARES, DEPOSIT, HANGING_RATE, TAKEHOME_RATE_EST, SHARE_RATES, LIVE_TYP,
   SEASONS, CURRENT_SEASON, NEXT_SEASON, STORAGE_NOTE,
   PROCESSOR, PAYABLE_TO, RANCH_CONTACT,
-  PRIMALS, ASSET, savingsFor, money, money2, type ShareId,
+  PRIMALS, ASSET, GROCERY_SOURCE, takehomeRate,
+  savingsFor, money, money2, moneySigned, type ShareId,
 } from "../data/config";
 
 const SEASON = SEASONS[CURRENT_SEASON];
@@ -47,6 +48,9 @@ const STEPS = [
 export default function HowItWorks() {
   const [active, setActive] = useState<string | null>("chuck");
   const [share, setShare] = useState<ShareId>("half");
+  /* the store comparison's own size switch */
+  const [savingsShare, setSavingsShare] = useState<ShareId>("half");
+  const sv = savingsFor(savingsShare);
 
   /* tapping the steer lights the card up and, on a phone, brings it into view */
   const pick = (id: string) => {
@@ -113,7 +117,7 @@ export default function HowItWorks() {
           <div className="section-head">
             <h2 className="d">Why this beats the grocery store</h2>
           </div>
-          <div className="threes">
+          <div className="threes threes-center">
             <div className="three">
               <div className="num">01 · THE MONEY</div>
               <h3 className="d">About {money(savingsFor("half").totals.saved)} back on a half</h3>
@@ -146,6 +150,89 @@ export default function HowItWorks() {
               </p>
             </div>
           </div>
+          {/* the store comparison, cut by cut (moved from the home page);
+              the home page's "See the cut-by-cut comparison" link lands here */}
+          <div id="cut-by-cut" className="section-head" style={{ marginTop: "var(--space-2xl)" }}>
+            <p>
+              Your beef costs the same {money2(takehomeRate(savingsShare))}/lb whether it comes out as
+              ribeyes or burger. The store charges you a different price for every cut — here's
+              what that difference is worth.
+            </p>
+          </div>
+
+          <div className="savings-switch" role="group" aria-label="Share size">
+            {Object.values(SHARES).map((s) => (
+              <button key={s.id} className={"chip" + (savingsShare === s.id ? " on" : "")}
+                onClick={() => setSavingsShare(s.id)}>{s.label}</button>
+            ))}
+          </div>
+
+          <div className="savings-headline">
+            <div>
+              <span className="tag">Same beef at {GROCERY_SOURCE.store}</span>
+              <div className="d savings-big savings-store">{money(sv.totals.store)}</div>
+              <p className="small mute">
+                blended shelf price ≈ {money2(sv.totals.storePerLb)}/lb across roughly {sv.totals.lbs} lb.
+              </p>
+            </div>
+            <div>
+              <span className="tag">From Thunderbolt Ranch</span>
+              <div className="d savings-big">{money(sv.totals.yours)}</div>
+              <p className="small mute">
+                the same {sv.totals.lbs} lb at {money2(takehomeRate(savingsShare))}/lb, every cut.
+              </p>
+            </div>
+            <div>
+              <span className="tag">You save</span>
+              <div className="d savings-big">{money(sv.totals.saved)}</div>
+              <p className="small mute">
+                on a {SHARES[savingsShare].label.toLowerCase()} — about {money2(sv.totals.store / sv.totals.lbs - TAKEHOME_RATE_EST)}/lb.
+              </p>
+            </div>
+          </div>
+
+          <div className="savings-table-wrap">
+            <table className="savings-table">
+              <thead>
+                <tr>
+                  <th>Cut</th>
+                  <th className="n">Lbs</th>
+                  <th className="n">Your $/lb</th>
+                  <th className="n">{GROCERY_SOURCE.store} $/lb</th>
+                  <th className="n">You save</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sv.rows.map((r) => (
+                  <tr key={r.cut.id}>
+                    <td>
+                      <span className="cut-name">{r.cut.name}</span>
+                      <span className="cut-store">vs. {r.cut.store}</span>
+                    </td>
+                    <td className="n mono">{r.lbs}</td>
+                    <td className="n mono">{money2(takehomeRate(savingsShare))}</td>
+                    <td className="n mono">{money2(r.cut.retail)}</td>
+                    <td className={"n mono" + (r.saved >= 10 ? " save" : " even")}>{moneySigned(r.saved)}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td>Total, {SHARES[savingsShare].label.toLowerCase()} beef</td>
+                  <td className="n mono">{sv.totals.lbs}</td>
+                  <td className="n mono">{money(sv.totals.yours)}</td>
+                  <td className="n mono">{money(sv.totals.store)}</td>
+                  <td className="n mono save">{money(sv.totals.saved)}</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <p className="small mute" style={{ marginTop: "var(--space-md)", maxWidth: "70ch" }}>
+            Pound estimates are for a typical animal. Store prices are {GROCERY_SOURCE.store}'s
+            regular shelf prices in {GROCERY_SOURCE.where} on {GROCERY_SOURCE.date} — no sale or
+            coupon pricing — for the closest comparable cut. They move with the market, so treat
+            this as a guide, not a quote.
+          </p>
           <div className="hero-actions">
             <Link to="/order" className="btn btn-solid">Reserve a share</Link>
             <Link to="/track/TR-SAMPLE1" className="btn btn-ghost">See a finished cut sheet</Link>
@@ -224,34 +311,52 @@ export default function HowItWorks() {
         </div>
       </section>
 
-      {/* logistics */}
+      {/* what you take home, and what it costs (moved from the home page) */}
       <section className="page section">
         <div className="wide">
-        <div className="section-head">
-          <h2 className="d">Helpful info</h2>
-        </div>
-        <div className="dark-panel">
-          <div>
-            <span className="tag">Sizes &amp; freezer space</span>
-            <ul className="size-list">
-              <li><b>Quarter</b> ~{SHARES.quarter.takehome} lb ({SHARES.quarter.freezer})</li>
-              <li><b>Half</b> ~{SHARES.half.takehome} lb ({SHARES.half.freezer})</li>
-              <li><b>Whole</b> ~{SHARES.whole.takehome} lb ({SHARES.whole.freezer})</li>
-            </ul>
-            <p className="dim">{money(DEPOSIT)} deposit for any size, applied to your total.</p>
+          <div className="section-head">
+            <h2 className="d">What you take home, and what it costs</h2>
+            <p>
+              Forget live weight and hanging weight. Two numbers matter: the total you pay,
+              and the beef that goes in your freezer — cut, wrapped, and labeled.
+            </p>
           </div>
-          <div>
-            <span className="tag">Pickup &amp; payment</span>
-            <p>{PROCESSOR.name}, {PROCESSOR.address}. Deposit and balance paid to {PAYABLE_TO}.</p>
-            <p className="dim">Pickup only, {SEASON.pickupText}. {STORAGE_NOTE}</p>
+          <div className="yield-chart">
+            {Object.values(SHARES).map((s) => (
+              <article className="yield-card" key={s.id}>
+                <h3 className="script yield-name">{s.label}</h3>
+                <div className="d yield-cost">{money(s.total)}<sup>*</sup></div>
+                <p className="yield-caption">total cost, everything included</p>
+                {/* the bar is the share's take-home weight against a whole animal's */}
+                <div className="yield-bar" aria-hidden="true">
+                  <span style={{ width: `${Math.round((s.takehome / Math.max(...Object.values(SHARES).map((x) => x.takehome))) * 100)}%` }} />
+                </div>
+                <div className="d yield-lbs">≈ {s.takehome} lb<sup>*</sup></div>
+                <p className="yield-caption">of finished beef in your freezer</p>
+                <dl className="yield-facts">
+                  <div><dt>Hanging</dt><dd>{money2(SHARE_RATES[s.id])}/lb</dd></div>
+                  <div><dt>All in</dt><dd>≈ {money2(takehomeRate(s.id))}/lb</dd></div>
+                  <div><dt>Freezer</dt><dd>{s.freezer}</dd></div>
+                </dl>
+              </article>
+            ))}
           </div>
-          <div className="panel-questions">
-            <span className="tag">Questions?</span>
-            <p>Email us — <a href={`mailto:${RANCH_CONTACT.email}`}>{RANCH_CONTACT.email}</a>.</p>
-            <p className="dim">Happy to talk cuts, freezer space, or which size fits your family.</p>
-          </div>
+          <p className="small mute" style={{ marginTop: "var(--space-md)", maxWidth: "75ch" }}>
+            <sup>*</sup>Close estimates from a typical {LIVE_TYP.toLocaleString()} lb animal — yours
+            may run somewhat above or below. You pay your share's rate per pound on your animal's
+            actual hanging weight, so the final number is real. {money(DEPOSIT)} of the total is
+            your deposit; the rest is invoiced once your beef is weighed.
+          </p>
         </div>
-        </div>
+      </section>
+
+      {/* wide photo before "Where it all happens": Elizabeth Santo Photography, 2V3A1261 (cropped) */}
+      <section className="photo-wide photo-wide-trailer">
+        <img
+          src={ASSET("photos/trailer-and-gray-horse.jpg")}
+          alt="At dusk, a woman and a rancher in a black hat walk beside a lit livestock trailer, next to a saddled gray horse on the open prairie."
+          loading="lazy"
+        />
       </section>
 
       {/* where it all happens */}
@@ -281,6 +386,27 @@ export default function HowItWorks() {
               </div>
             </li>
           </ol>
+        </div>
+      </section>
+
+      {/* logistics */}
+      <section className="page section">
+        <div className="wide">
+        <div className="section-head">
+          <h2 className="d">Helpful info</h2>
+        </div>
+        <div className="dark-panel">
+          <div>
+            <span className="tag">Pickup &amp; payment</span>
+            <p>{PROCESSOR.name}, {PROCESSOR.address}. Deposit and balance paid to {PAYABLE_TO}.</p>
+            <p className="dim">Pickup only, {SEASON.pickupText}. {STORAGE_NOTE}</p>
+          </div>
+          <div>
+            <span className="tag">Questions?</span>
+            <p>Email us — <a href={`mailto:${RANCH_CONTACT.email}`}>{RANCH_CONTACT.email}</a>.</p>
+            <p className="dim">Happy to talk cuts, freezer space, or which size fits your family.</p>
+          </div>
+        </div>
         </div>
       </section>
 

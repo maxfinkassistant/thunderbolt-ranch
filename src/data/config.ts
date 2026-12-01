@@ -150,9 +150,9 @@ export const SITE_URL = "https://thunderboltbeef.com";
 
 export const TAGLINE = "Ranch to Table";
 export const STORY =
-  "Most beef at the store is a blend of dozens of different animals. Ours isn't. Your steaks, roasts, and ground beef all come from one Angus animal, raised on our ranch and sent straight to your freezer.";
+  "Most beef at the store is a blend of dozens of different animals. Ours isn't. Your steaks, roasts, and ground beef all come from one Angus, born and raised on our Colorado ranch. It's American beef, start to finish, and it costs less than the same cuts at the grocery store.";
 export const QUALITY =
-  "Typically grades Choice or Prime. Angus genetics, pasture-raised on our ranch and grain-finished on our Colorado pens, processed locally.";
+  "Typically one of the top two USDA grades, from Angus genetics.";
 
 /* ---------------- photography ----------------
    Royalty-free stand-ins (Unsplash hotlinks + a public-domain

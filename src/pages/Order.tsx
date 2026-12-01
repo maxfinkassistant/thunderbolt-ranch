@@ -144,7 +144,7 @@ export default function Order() {
               ? `${nextSeason.label} harvest · pickup ${nextSeason.pickupText}`
               : `${season.label} harvest · pickup ${season.pickupText}`}
           </div>
-          <h2 className="d">How much beef?</h2>
+          <h2 className="d">Claim your share</h2>
           <p>
             From {money2(HANGING_RATE)}/lb hanging weight — {money2(SHARE_RATES.quarter)} for a quarter,
             {" "}{money2(SHARE_RATES.half)} a half, {money2(SHARE_RATES.whole)} a whole. {money(DEPOSIT)} deposit
@@ -192,7 +192,7 @@ export default function Order() {
           </div>
         )}
 
-        <div className="group-note" style={{ marginBottom: "var(--space-lg)" }}>
+        <div className="group-note split-note" style={{ marginBottom: "var(--space-lg)" }}>
           <span className="tag">Split a steer</span>
           <span>
             Ordering with friends? Everyone in the group pays less: fill <b>half a steer</b> together and you all

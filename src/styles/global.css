@@ -1899,6 +1899,33 @@ h3.d { font-size: 1.4rem; }
   .storefront .ranch-header-sub.script { font-size: clamp(2.6rem, 4.6vw, 3.6rem); color: var(--antique); margin-top: var(--space-xs); }
   .storefront .photo-band-left .script { color: var(--antique); }
   .storefront .three .script { margin-bottom: var(--space-2xs); }
+  /* How It Works: the three "Why this beats the grocery store" cards are centred */
+  .storefront .threes-center .three { text-align: center; }
+  /* order page ("Claim your share"): no steer counter. Hidden here because Order.tsx is look-only;
+     the season and pickup line above the heading stays */
+  .storefront .order-main > div:has(> .tracker) { display: none; }
+  /* order page: "Split a steer" stands out — an Espresso panel with a gold outline and a script label */
+  .storefront .split-note {
+    display: block;
+    background: var(--espresso);
+    border: 1.5px solid var(--gold);
+    padding: var(--space-md) var(--space-lg) var(--space-lg);
+    font-size: 1.05rem;
+    line-height: 1.6;
+    color: var(--antique);
+  }
+  .storefront .split-note .tag {
+    display: block;
+    font-family: var(--font-script);
+    font-size: clamp(2.2rem, 3.4vw, 2.7rem);
+    font-weight: 400;
+    line-height: 1.1;
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--gold);
+    margin-bottom: var(--space-xs);
+  }
+  .storefront .split-note b { color: var(--gold-light); font-weight: 600; }
 }
 @media screen and (max-width: 700px) {
   .storefront .ranch-header h1 { font-size: clamp(1.45rem, 6.8vw, 2rem); }
@@ -1937,6 +1964,24 @@ h3.d { font-size: 1.4rem; }
 /* the cut map gets its own section, below the Colorado band */
 .cut-map-section { padding-top: var(--space-3xl); padding-bottom: var(--space-3xl); }
 .cut-map-card { max-width: 980px; margin: 0 auto; padding: var(--space-md); }
+/* the two why cards sit under the cut map, lined up with its edges */
+.cut-map-section .edge-grid { max-width: 980px; margin-left: auto; margin-right: auto; }
+/* "It beats the grocery store" over the why cards, on the same edges */
+.cut-map-section .why-head { max-width: 980px; margin: var(--space-2xl) auto var(--space-lg); }
+.cut-map-section .why-head + .edge-grid { margin-top: 0; }
+/* the price box right under the why cards, on the same edges */
+.price-box { max-width: 980px; }
+.why-head-link {
+  display: inline-block;
+  margin-top: var(--space-sm);
+  font-weight: 600;
+  color: var(--rust);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+.why-head-link:hover { border-bottom-color: currentColor; }
+/* How It Works: where that link lands, clear of the sticky header */
+#cut-by-cut { scroll-margin-top: 110px; }
 
 /* what you take home, and what it costs */
 .yield-chart { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); }
@@ -1984,6 +2029,10 @@ h3.d { font-size: 1.4rem; }
 
 /* a full-width photo with no words over it (How It Works) */
 .photo-wide img { width: 100%; height: clamp(240px, 40vw, 520px); object-fit: cover; object-position: center 62%; }
+/* How It Works: 2V3A1261 before "Where it all happens". A taller 16:9 band so the trailer,
+   both people and the horse stay in; the full 4:3 crop on a phone */
+.photo-wide.photo-wide-trailer img { display: block; height: auto; aspect-ratio: 16 / 9; max-height: 85vh; object-position: center 70%; }
+@media (max-width: 700px) { .photo-wide.photo-wide-trailer img { aspect-ratio: 4 / 3; max-height: none; } }
 .photo-strip img[src*="rancher-at-the-gate"] { object-position: center 30%; }
 
 /* How It Works: the steer centred on top, the cuts in a grid beneath it */
@@ -2018,13 +2067,36 @@ h3.d { font-size: 1.4rem; }
    (overrides the counter's inline column count, home page only) */
 @media (max-width: 560px) { .intro .tracker-herd { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; } }
 
-/* a single framed photo between sections (home: 2V3A1043) */
+/* a single photo between sections (home: 2V3A1043), edge to edge with no frame, so the
+   page isn't a stack of boxes. A wide band on bigger screens (the crop keeps the hat and
+   the boy's face; most of the trim comes off the bottom), the full 3:2 frame on a phone */
 .feature-photo-section { padding-top: var(--space-3xl); }
-.feature-photo { max-width: 980px; margin: 0 auto; }
+.feature-photo { max-width: none; margin: 0; }
 .feature-photo img {
+  display: block;
   width: 100%;
-  aspect-ratio: 3 / 2;
+  aspect-ratio: 2 / 1;
+  max-height: 78vh;
   object-fit: cover;
-  border-radius: 8px;
-  border: 1.5px solid var(--dusky, var(--line-strong));
+  object-position: 50% 22%;
+}
+@media (max-width: 700px) { .feature-photo img { aspect-ratio: 3 / 2; max-height: none; } }
+
+/* less boxy: the cut map, the two why cards and the price box sit open on the page (home
+   page only). The outlines stay on the things people choose between: the steer counter, the
+   pricing cards and Split a steer. Delete a rule here to bring its box back. */
+.storefront .cut-map-section .cut-map-card { background: none; border: 0; border-radius: 0; padding: 0; }
+.storefront .cut-map-section .steer-map { border-radius: 6px; }
+.storefront .cut-map-section .edge-grid { gap: var(--space-xl); }
+.storefront .cut-map-section .edge-grid .three { background: none; border: 0; border-radius: 0; padding: 0; }
+.storefront .cut-map-section .edge-grid .three-photo { width: 100%; margin: 0 0 var(--space-md); border-radius: 6px; }
+/* the price section is a full-width Espresso band (no box, no lines: the band sets it apart),
+   keeping the dark panel's Antique type, gold labels and Natural Cotton small print */
+.price-band { padding-top: var(--space-2xl); padding-bottom: var(--space-2xl); }
+.storefront .price-band { background: var(--espresso); padding-top: var(--space-3xl); padding-bottom: var(--space-3xl); }
+.storefront .dark-panel.price-box {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
 }
