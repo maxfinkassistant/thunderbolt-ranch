@@ -941,7 +941,7 @@ function confirmCustomer_(o, summary, cost, depositLink, paid, receipt) {
     summary,
     "",
     "SPLIT A STEER WITH FRIENDS — everyone pays less",
-    "Your code: " + o.code + ". Friends who order with it join your group. Fill half a steer together and everyone pays the half-steer rate ($" + SHARE_RATES.half.toFixed(2) + "/lb); fill a whole steer and it's the whole-steer rate ($" + SHARE_RATES.whole.toFixed(2) + "/lb). Two quarters make a half.",
+    "Your code: " + o.code + ". Bring 1 friend and you both pay the half rate ($" + SHARE_RATES.half.toFixed(2) + "/lb). Bring 3 and it's the whole rate ($" + SHARE_RATES.whole.toFixed(2) + "/lb).",
     "Send them this link and your code is filled in: " + SITE_URL + "/#/order?ref=" + o.code,
     "",
     "Track your order any time: " + trackUrl,
@@ -975,7 +975,7 @@ function confirmCustomer_(o, summary, cost, depositLink, paid, receipt) {
     '<pre style="font-family:Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6;background:#f7f3ea;border:1px solid #e6e0d4;border-radius:4px;padding:14px;white-space:pre-wrap;margin:0">' + esc_(summary) + '</pre>',
     '<div style="margin:22px 0;padding:16px 18px;background:#f3ecd8;border-left:4px solid #b08d45;font-family:Helvetica,Arial,sans-serif">'
     + '<div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7a6333">Split a steer with friends — everyone pays less</div>'
-    + '<p style="margin:6px 0 0;font-size:14px">Your code is <b style="font-family:monospace;font-size:15px">' + esc_(o.code) + '</b>. Friends who order with it join your group. Fill half a steer together and everyone pays the half-steer rate ($' + SHARE_RATES.half.toFixed(2) + '/lb); fill a whole steer and it\'s the whole-steer rate ($' + SHARE_RATES.whole.toFixed(2) + '/lb). Two quarters make a half.</p>'
+    + '<p style="margin:6px 0 0;font-size:14px">Your code is <b style="font-family:monospace;font-size:15px">' + esc_(o.code) + '</b>. Bring 1 friend and you both pay the half rate ($' + SHARE_RATES.half.toFixed(2) + '/lb). Bring 3 and it\'s the whole rate ($' + SHARE_RATES.whole.toFixed(2) + '/lb).</p>'
     + '<p style="margin:8px 0 0;font-size:13px"><a href="' + SITE_URL + '/#/order?ref=' + esc_(o.code) + '" style="color:#7a3b22">Send friends this link</a> and your code is filled in for them.</p></div>',
     '<p style="margin:22px 0 0;font-family:Helvetica,Arial,sans-serif;font-size:14px">' + btn(trackUrl, 'Track your order', '#7a3b22') + '</p>',
     '<p style="font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#555">Questions? Just reply to this email.</p>',
@@ -1857,8 +1857,8 @@ function inviteEmail_(order, name, to) {
     first + " is ordering beef from Thunderbolt Ranch — one Colorado Angus, pasture-raised, grain-finished, cut however you want it — and wants to split a steer with you.",
     "",
     "Order with " + first + "'s code and everyone in the group pays less per pound:",
-    "   Fill half a steer  → the half-steer rate,  $" + SHARE_RATES.half.toFixed(2) + "/lb",
-    "   Fill a whole steer → the whole-steer rate, $" + SHARE_RATES.whole.toFixed(2) + "/lb",
+    "   +1 friend  → the half rate, $" + SHARE_RATES.half.toFixed(2) + "/lb",
+    "   +3 friends → the whole rate, $" + SHARE_RATES.whole.toFixed(2) + "/lb",
     "",
     "Order here (the code is filled in for you): " + link,
     "Code: " + order.code,
@@ -1875,8 +1875,8 @@ function inviteEmail_(order, name, to) {
     + '<p>' + hi + '</p>'
     + '<p>' + esc_(first) + ' is ordering beef from Thunderbolt Ranch — one Colorado Angus, pasture-raised and grain-finished, cut however you want it — and the more of a steer a group fills, the less everyone pays per pound.</p>'
     + '<table style="border-collapse:collapse;font-family:Helvetica,Arial,sans-serif;font-size:14px;margin:12px 0">'
-    + '<tr><td style="padding:6px 14px 6px 0;color:#7a3b22;font-family:monospace;font-size:12px">HALF A STEER</td><td>everyone pays the half-steer rate, $' + SHARE_RATES.half.toFixed(2) + '/lb</td></tr>'
-    + '<tr><td style="padding:6px 14px 6px 0;color:#7a3b22;font-family:monospace;font-size:12px">A WHOLE STEER</td><td>everyone pays the whole-steer rate, $' + SHARE_RATES.whole.toFixed(2) + '/lb</td></tr>'
+    + '<tr><td style="padding:6px 14px 6px 0;color:#7a3b22;font-family:monospace;font-size:12px">+1 FRIEND</td><td>you both pay the half rate, $' + SHARE_RATES.half.toFixed(2) + '/lb</td></tr>'
+    + '<tr><td style="padding:6px 14px 6px 0;color:#7a3b22;font-family:monospace;font-size:12px">+3 FRIENDS</td><td>all four pay the whole rate, $' + SHARE_RATES.whole.toFixed(2) + '/lb</td></tr>'
     + '</table>'
     + '<p style="margin:18px 0">' + btn(link, "Order with " + esc_(first) + "'s code", '#7a3b22') + '</p>'
     + '<p style="font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#555">The code <b style="font-family:monospace">' + esc_(order.code) + '</b> is filled in for you. The group is filling ' + filling + '. You get your own cut sheet — your beef, your way. ' + (covered ? esc_(first) + '\'s group deposit covers you — nothing to pay up front.' : 'A $' + DEPOSIT + ' deposit holds your share.') + '</p>'
