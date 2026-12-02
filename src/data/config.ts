@@ -412,11 +412,11 @@ export const ORGANS = [
   { id: "bones", label: "Bones", note: "Extra bones beyond the soup cut." },
 ];
 
-/* Fat for tallow is a special request — it is not a box on the CCMC form,
-   so it rides along on the special-requests page and the call to the butcher. */
+/* Fat for tallow is a special request — it is not a box on the CCMC form.
+   Ticking it notes it on the cut sheet; the customer calls the butcher to set it up. */
 export const TALLOW = {
   label: "Fat for tallow",
-  note: "Ask for the trimmed fat and render your own tallow — the best thing you'll ever fry a potato in. Not a box on the butcher's form, so we send it over as a special request.",
+  note: "Ask for the trimmed fat and render your own tallow — the best thing you'll ever fry a potato in. It isn't a box on the butcher's form: tick this so it's noted on your cut sheet, then call Colorado Custom after you order to set it up.",
 };
 
 /* ---------------- primal map (landing/how-it-works) ---------------- */
