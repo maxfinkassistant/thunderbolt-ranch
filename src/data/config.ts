@@ -149,8 +149,12 @@ export const SITE_URL = "https://thunderboltbeef.com";
    Choice or Prime typical grading; Ranch to Table.               */
 
 export const TAGLINE = "Ranch to Table";
+/* the home page intro: a serif statement (the last words in gold), then the story beneath.
+   The statement leads with where the beef comes from; the one-animal point sits beneath. */
+export const STORY_STATEMENT = "Born and raised on our Colorado ranch.";
+export const STORY_STATEMENT_TURN = "American beef, start to finish.";
 export const STORY =
-  "Most beef at the store is a blend of dozens of different animals. Ours isn't. Your steaks, roasts, and ground beef all come from one Angus, born and raised on our Colorado ranch. It's American beef, start to finish, and it costs less than the same cuts at the grocery store.";
+  "Most beef at the store is a blend of dozens of animals. Ours isn't. Every cut comes from one Angus, and costs less than the same cut at the grocery store.";
 export const QUALITY =
   "Typically one of the top two USDA grades, from Angus genetics.";
 

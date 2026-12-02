@@ -33,6 +33,8 @@ export default function Layout() {
         </Link>
         <nav className="site-nav">
           <NavLink to="/how-it-works">How it works</NavLink>
+          {/* customer pages only, so the Ranch Office header stays as it was */}
+          {!office && <NavLink to="/pricing">Pricing</NavLink>}
           <NavLink to="/track">Track my order</NavLink>
           <Link to="/order" className="btn btn-cta nav-cta">Reserve your beef</Link>
         </nav>

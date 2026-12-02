@@ -1,13 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import SteerMap from "../components/SteerMap";
+import SplitSteerBand from "../components/SplitSteerBand";
 import {
-  SHARES, DEPOSIT, HANGING_RATE, TAKEHOME_RATE_EST, SHARE_RATES, LIVE_TYP,
+  SHARES, DEPOSIT,
   SEASONS, CURRENT_SEASON, NEXT_SEASON, STORAGE_NOTE,
   PROCESSOR, PAYABLE_TO, RANCH_CONTACT,
-  PRIMALS, ASSET, GROCERY_SOURCE, takehomeRate,
-  savingsFor, money, money2, moneySigned, type ShareId,
+  PRIMALS, ASSET,
+  savingsFor, money, type ShareId,
 } from "../data/config";
+
+/* How It Works is about the process. Prices, ordering with friends and the
+   King Soopers comparison live on the Pricing page; the links below lead there. */
 
 const SEASON = SEASONS[CURRENT_SEASON];
 const NEXT = SEASONS[NEXT_SEASON];
@@ -16,12 +20,12 @@ const STEPS = [
   {
     when: "Today",
     t: "Reserve your share",
-    b: `Pick a quarter, half, or whole. A ${money(DEPOSIT)} deposit holds your beef — same deposit for every size, and it applies to your total. We harvest a set number of steers each season; once this ${SEASON.name}'s are reserved, new orders are placed in our ${NEXT.name} harvest (pickup ${NEXT.pickupText}).`,
+    b: `Pick a quarter, half, or whole. A ${money(DEPOSIT)} deposit holds it, whatever the size, and counts toward your total. Once this ${SEASON.name}'s steers are spoken for, new orders go to our ${NEXT.name} harvest (pickup ${NEXT.pickupText}).`,
   },
   {
     when: "Before harvest",
     t: "Build your cut sheet",
-    b: "A guided walk-through asks one question at a time — steak thickness, roast sizes, ground beef ratio — with plain-English explanations of every cut. We fill out the butcher's official cutting form from your answers. Your beef, your way.",
+    b: "A guided walk-through asks one question at a time, from steak thickness to ground beef packages, and explains every cut in plain English. We fill out the butcher's form from your answers.",
   },
   {
     when: `This ${SEASON.name}`,
@@ -41,16 +45,13 @@ const STEPS = [
   {
     when: SEASON.pickup,
     t: "Pick up in Kersey",
-    b: `Collect your beef at Colorado Custom — frozen, vacuum-sealed, boxed and ready to load. Your balance was invoiced and paid before this, figured on your animal's actual hanging weight, so the number is real, not an estimate. ${STORAGE_NOTE}`,
+    b: `Collect your beef at Colorado Custom, frozen and boxed. ${STORAGE_NOTE}`,
   },
 ];
 
 export default function HowItWorks() {
   const [active, setActive] = useState<string | null>("chuck");
   const [share, setShare] = useState<ShareId>("half");
-  /* the store comparison's own size switch */
-  const [savingsShare, setSavingsShare] = useState<ShareId>("half");
-  const sv = savingsFor(savingsShare);
 
   /* tapping the steer lights the card up and, on a phone, brings it into view */
   const pick = (id: string) => {
@@ -70,10 +71,10 @@ export default function HowItWorks() {
             Get to know your beef. From ranch to table.
           </h1>
           <p className="lede" style={{ marginTop: "var(--space-lg)" }}>
-            One Angus animal, raised in Colorado and cut exactly the way you ask —
-            from {money2(HANGING_RATE)}/lb hanging weight, about {money2(TAKEHOME_RATE_EST)}/lb
-            in your freezer. Here's the whole process, start to finish.
+            One Angus, raised in Colorado and cut exactly the way you ask.
+            Here's the whole process, start to finish.
           </p>
+          <Link className="why-head-link pricing-link" to="/pricing">See pricing →</Link>
         </div>
       </section>
 
@@ -107,156 +108,17 @@ export default function HowItWorks() {
           </div>
           <div className="hero-actions" style={{ marginTop: 0 }}>
             <Link to="/order" className="btn btn-solid btn-big">Order beef</Link>
+            <Link to="/pricing" className="btn btn-ghost btn-big">See pricing</Link>
           </div>
         </div>
       </section>
 
-      {/* why this beats the grocery store */}
-      <section className="page section">
+      {/* ordering with friends, highlighted right after the steps: the same band as on
+          the home page and Pricing, with the gold edge and an order button */}
+      <section className="page friends-band">
         <div className="wide">
-          <div className="section-head">
-            <h2 className="d">Why this beats the grocery store</h2>
-          </div>
-          <div className="threes threes-center">
-            <div className="three">
-              <div className="num">01 · THE MONEY</div>
-              <h3 className="d">About {money(savingsFor("half").totals.saved)} back on a half</h3>
-              <p>
-                Roughly {money(savingsFor("quarter").totals.saved)} on a quarter
-                and {money(savingsFor("whole").totals.saved)} on a whole, measured against what the
-                same cuts cost on the shelf. One price per share — from {money2(TAKEHOME_RATE_EST)}/lb take-home —
-                covers ribeyes and burger alike, with cutting and wrapping included rather than
-                billed on at the end.
-              </p>
-            </div>
-            <div className="three">
-              <div className="num">02 · THE QUALITY</div>
-              <h3 className="d">One animal, dry-aged 14 days</h3>
-              <p>
-                Angus genetics, pasture-raised and grain-finished for marbling, typically grading
-                Choice or Prime. Store ground beef is a blend of dozens of animals; yours is one.
-                And it hangs two full weeks before it's cut — the tenderizing step supermarket
-                beef almost never gets.
-              </p>
-            </div>
-            <div className="three">
-              <div className="num">03 · THE SOURCE</div>
-              <h3 className="d">American beef, and you know the ranch</h3>
-              <p>
-                Born, raised, and harvested in Colorado, processed by a Colorado butcher twenty
-                minutes up the road. We keep ownership from conception to harvest — no sale
-                barns, no middlemen, no imported trim blended in. You can call Josh and ask
-                about your animal.
-              </p>
-            </div>
-          </div>
-          {/* the store comparison, cut by cut (moved from the home page);
-              the home page's "See the cut-by-cut comparison" link lands here */}
-          <div id="cut-by-cut" className="section-head" style={{ marginTop: "var(--space-2xl)" }}>
-            <p>
-              Your beef costs the same {money2(takehomeRate(savingsShare))}/lb whether it comes out as
-              ribeyes or burger. The store charges you a different price for every cut — here's
-              what that difference is worth.
-            </p>
-          </div>
-
-          <div className="savings-switch" role="group" aria-label="Share size">
-            {Object.values(SHARES).map((s) => (
-              <button key={s.id} className={"chip" + (savingsShare === s.id ? " on" : "")}
-                onClick={() => setSavingsShare(s.id)}>{s.label}</button>
-            ))}
-          </div>
-
-          <div className="savings-headline">
-            <div>
-              <span className="tag">Same beef at {GROCERY_SOURCE.store}</span>
-              <div className="d savings-big savings-store">{money(sv.totals.store)}</div>
-              <p className="small mute">
-                blended shelf price ≈ {money2(sv.totals.storePerLb)}/lb across roughly {sv.totals.lbs} lb.
-              </p>
-            </div>
-            <div>
-              <span className="tag">From Thunderbolt Ranch</span>
-              <div className="d savings-big">{money(sv.totals.yours)}</div>
-              <p className="small mute">
-                the same {sv.totals.lbs} lb at {money2(takehomeRate(savingsShare))}/lb, every cut.
-              </p>
-            </div>
-            <div>
-              <span className="tag">You save</span>
-              <div className="d savings-big">{money(sv.totals.saved)}</div>
-              <p className="small mute">
-                on a {SHARES[savingsShare].label.toLowerCase()} — about {money2(sv.totals.store / sv.totals.lbs - TAKEHOME_RATE_EST)}/lb.
-              </p>
-            </div>
-          </div>
-
-          <div className="savings-table-wrap">
-            <table className="savings-table">
-              <thead>
-                <tr>
-                  <th>Cut</th>
-                  <th className="n">Lbs</th>
-                  <th className="n">Your $/lb</th>
-                  <th className="n">{GROCERY_SOURCE.store} $/lb</th>
-                  <th className="n">You save</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sv.rows.map((r) => (
-                  <tr key={r.cut.id}>
-                    <td>
-                      <span className="cut-name">{r.cut.name}</span>
-                      <span className="cut-store">vs. {r.cut.store}</span>
-                    </td>
-                    <td className="n mono">{r.lbs}</td>
-                    <td className="n mono">{money2(takehomeRate(savingsShare))}</td>
-                    <td className="n mono">{money2(r.cut.retail)}</td>
-                    <td className={"n mono" + (r.saved >= 10 ? " save" : " even")}>{moneySigned(r.saved)}</td>
-                  </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td>Total, {SHARES[savingsShare].label.toLowerCase()} beef</td>
-                  <td className="n mono">{sv.totals.lbs}</td>
-                  <td className="n mono">{money(sv.totals.yours)}</td>
-                  <td className="n mono">{money(sv.totals.store)}</td>
-                  <td className="n mono save">{money(sv.totals.saved)}</td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-          <p className="small mute" style={{ marginTop: "var(--space-md)", maxWidth: "70ch" }}>
-            Pound estimates are for a typical animal. Store prices are {GROCERY_SOURCE.store}'s
-            regular shelf prices in {GROCERY_SOURCE.where} on {GROCERY_SOURCE.date} — no sale or
-            coupon pricing — for the closest comparable cut. They move with the market, so treat
-            this as a guide, not a quote.
-          </p>
-          <div className="hero-actions">
-            <Link to="/order" className="btn btn-solid">Reserve a share</Link>
-            <Link to="/track/TR-SAMPLE1" className="btn btn-ghost">See a finished cut sheet</Link>
-          </div>
+          <SplitSteerBand orderButton />
         </div>
-      </section>
-
-      {/* photo strip: Elizabeth Santo Photography, 2V3A1257 / 2V3A1046 / 2V3A1187 */}
-      <section className="photo-strip" aria-label="Photos from the ranch">
-        <img
-          src={ASSET("photos/gray-horse.jpg")}
-          alt="Close-up of a gray ranch horse in a leather bridle, with the prairie behind."
-          loading="lazy"
-        />
-        <img
-          src={ASSET("photos/rancher-at-the-gate.jpg")}
-          alt="A rancher in a black hat and boots leans on a green pasture gate, looking out over the grass."
-          loading="lazy"
-        />
-        <img
-          src={ASSET("photos/riders-on-the-hill.jpg")}
-          alt="Two riders, one on a gray horse, work a few cattle along a hilltop under a dark sky."
-          loading="lazy"
-        />
       </section>
 
       {/* what's in the box */}
@@ -265,8 +127,7 @@ export default function HowItWorks() {
           <div className="section-head">
             <h2 className="d">What comes out of one animal</h2>
             <p>
-              Tap the steer or a card to see what each one turns into, and switch the size
-              to see your share.
+              Tap a section of the steer to see what it turns into.
             </p>
           </div>
           <div className="primal-grid">
@@ -311,42 +172,79 @@ export default function HowItWorks() {
         </div>
       </section>
 
-      {/* what you take home, and what it costs (moved from the home page) */}
+      {/* photo strip, between the cut map and the pricing band so the photos are spread
+          down the page: Elizabeth Santo Photography, 2V3A1257 / 2V3A1046 / 2V3A1187 */}
+      <section className="photo-strip" aria-label="Photos from the ranch">
+        <img
+          src={ASSET("photos/gray-horse.jpg")}
+          alt="Close-up of a gray ranch horse in a leather bridle, with the prairie behind."
+          loading="lazy"
+        />
+        <img
+          src={ASSET("photos/rancher-at-the-gate.jpg")}
+          alt="A rancher in a black hat and boots leans on a green pasture gate, looking out over the grass."
+          loading="lazy"
+        />
+        <img
+          src={ASSET("photos/riders-on-the-hill.jpg")}
+          alt="Two riders, one on a gray horse, work a few cattle along a hilltop under a dark sky."
+          loading="lazy"
+        />
+      </section>
+
+      {/* pricing lives on its own page now: a short band with no numbers leads there */}
+      <section className="page section">
+        <div className="wide pricing-teaser">
+          <div>
+            <span className="script">Pricing</span>
+            <h2 className="d">What it costs, and what you take home</h2>
+            <p>
+              What each size costs, how much beef you take home, and how friends lower the rate.
+            </p>
+          </div>
+          <Link to="/pricing" className="btn btn-solid btn-big">See pricing</Link>
+        </div>
+      </section>
+
+      {/* why this beats the grocery store */}
       <section className="page section">
         <div className="wide">
           <div className="section-head">
-            <h2 className="d">What you take home, and what it costs</h2>
-            <p>
-              Forget live weight and hanging weight. Two numbers matter: the total you pay,
-              and the beef that goes in your freezer — cut, wrapped, and labeled.
-            </p>
+            <h2 className="d">Why this beats the grocery store</h2>
           </div>
-          <div className="yield-chart">
-            {Object.values(SHARES).map((s) => (
-              <article className="yield-card" key={s.id}>
-                <h3 className="script yield-name">{s.label}</h3>
-                <div className="d yield-cost">{money(s.total)}<sup>*</sup></div>
-                <p className="yield-caption">total cost, everything included</p>
-                {/* the bar is the share's take-home weight against a whole animal's */}
-                <div className="yield-bar" aria-hidden="true">
-                  <span style={{ width: `${Math.round((s.takehome / Math.max(...Object.values(SHARES).map((x) => x.takehome))) * 100)}%` }} />
-                </div>
-                <div className="d yield-lbs">≈ {s.takehome} lb<sup>*</sup></div>
-                <p className="yield-caption">of finished beef in your freezer</p>
-                <dl className="yield-facts">
-                  <div><dt>Hanging</dt><dd>{money2(SHARE_RATES[s.id])}/lb</dd></div>
-                  <div><dt>All in</dt><dd>≈ {money2(takehomeRate(s.id))}/lb</dd></div>
-                  <div><dt>Freezer</dt><dd>{s.freezer}</dd></div>
-                </dl>
-              </article>
-            ))}
+          <div className="threes threes-center">
+            <div className="three">
+              <div className="num">01 · THE MONEY</div>
+              <h3 className="d">About {money(savingsFor("half").totals.saved)} back on a half</h3>
+              <p>
+                Roughly {money(savingsFor("quarter").totals.saved)} on a quarter
+                and {money(savingsFor("whole").totals.saved)} on a whole, against the same cuts on
+                the shelf. One price covers ribeyes and burger alike.
+              </p>
+              <Link className="why-head-link pricing-link" to="/pricing#cut-by-cut">See the cut-by-cut comparison →</Link>
+            </div>
+            <div className="three">
+              <div className="num">02 · THE QUALITY</div>
+              <h3 className="d">One animal, dry-aged 14 days</h3>
+              <p>
+                Angus, typically Choice or Prime. Store ground beef is a blend of dozens of
+                animals; yours is one. And it hangs two full weeks before it's cut.
+              </p>
+            </div>
+            <div className="three">
+              <div className="num">03 · THE SOURCE</div>
+              <h3 className="d">American beef, and you know the ranch</h3>
+              <p>
+                Born, raised, and processed in Colorado. We own every animal from conception to
+                harvest: no sale barns, no middlemen. You can even call Josh and ask about your
+                animal.
+              </p>
+            </div>
           </div>
-          <p className="small mute" style={{ marginTop: "var(--space-md)", maxWidth: "75ch" }}>
-            <sup>*</sup>Close estimates from a typical {LIVE_TYP.toLocaleString()} lb animal — yours
-            may run somewhat above or below. You pay your share's rate per pound on your animal's
-            actual hanging weight, so the final number is real. {money(DEPOSIT)} of the total is
-            your deposit; the rest is invoiced once your beef is weighed.
-          </p>
+          <div className="hero-actions">
+            <Link to="/order" className="btn btn-solid">Reserve a share</Link>
+            <Link to="/track/TR-SAMPLE1" className="btn btn-ghost">See a finished cut sheet</Link>
+          </div>
         </div>
       </section>
 
@@ -365,8 +263,8 @@ export default function HowItWorks() {
           <div className="section-head">
             <h2 className="d">Where it all happens</h2>
             <p>
-              Ranch, butcher, and your freezer — all along the Front Range. Pickup is at
-              Colorado Custom in Kersey, about an hour up the road from the Denver area.
+              Ranch, butcher, and your freezer, all on the Front Range. Pickup is in Kersey,
+              about an hour north of Denver.
             </p>
           </div>
           <ol className="co-legend">
@@ -381,7 +279,7 @@ export default function HowItWorks() {
               <span className="co-legend-num">2</span>
               <div>
                 <b>You drive up.</b> When your beef is ready, head to {PROCESSOR.address}.
-                Frozen, vacuum-sealed, labeled, and loaded. Colorado Custom's number
+                Colorado Custom's number
                 is <a href={`tel:${PROCESSOR.phone}`}>{PROCESSOR.phone}</a>.
               </div>
             </li>

@@ -1895,8 +1895,20 @@ h3.d { font-size: 1.4rem; }
     text-transform: none;
     color: var(--gold);
   }
-  /* over photos gold can't hold 3:1 against the bright sky, so script there is Antique */
-  .storefront .ranch-header-sub.script { font-size: clamp(2.6rem, 4.6vw, 3.6rem); color: var(--antique); margin-top: var(--space-xs); }
+  /* over photos the logo gold can't hold 3:1 against the brightest sky, so script there is
+     Antique. The exception is "Ranch to table." on the home header, in the lighter palette
+     gold: at its brightest pixel it measured 3.2:1 at 1920px, 3.4 at 1440, 3.6 at 1024,
+     4.3–4.6 on tablets and 3.7–3.8 on phones (large text needs 3:1). */
+  .storefront .ranch-header-sub.script { font-size: clamp(2.6rem, 4.6vw, 3.6rem); color: var(--gold-light); margin-top: var(--space-xs); }
+  /* on extra-wide screens the words sit further from the left edge, where the photo's
+     darkening had faded; hold it a little darker further across so the gold keeps 3:1 */
+  @media (min-width: 1600px) {
+    .storefront .ranch-header::after {
+      background:
+        linear-gradient(to right, oklch(18% 0.02 70 / 0.72), oklch(18% 0.02 70 / 0.6) 45%, oklch(18% 0.02 70 / 0) 80%),
+        linear-gradient(to bottom, oklch(18% 0.02 70 / 0.25), oklch(18% 0.02 70 / 0) 40%);
+    }
+  }
   .storefront .photo-band-left .script { color: var(--antique); }
   .storefront .three .script { margin-bottom: var(--space-2xs); }
   /* How It Works: the three "Why this beats the grocery store" cards are centred */
@@ -1941,7 +1953,12 @@ h3.d { font-size: 1.4rem; }
 /* the intro, centred under the header photo */
 .intro { padding-top: var(--space-3xl); padding-bottom: var(--space-3xl); }
 .intro-inner { max-width: 46rem; margin: 0 auto; text-align: center; display: grid; justify-items: center; gap: var(--space-lg); }
-.intro .lede { max-width: none; font-size: clamp(1.08rem, 1.6vw, 1.28rem); }
+.intro .lede { max-width: 38rem; font-size: clamp(1rem, 1.3vw, 1.12rem); line-height: 1.7; }
+/* the statement: Spectral, sentence case (not a section title), with "Ours isn't." in the
+   logo gold and a short gold rule beneath */
+.intro-statement { font-size: clamp(1.55rem, 2.8vw, 2.25rem); line-height: 1.25; max-width: 30ch; text-wrap: balance; }
+.intro-turn { display: block; color: var(--brass); text-wrap: balance; }
+.intro-rule { display: block; width: 48px; height: 2px; background: var(--brass); }
 .intro .hero-fine { justify-content: center; margin-top: 0; }
 
 /* the steer counter: a wide, centred box of outlined steers in two rows of ten */
@@ -1969,6 +1986,54 @@ h3.d { font-size: 1.4rem; }
 /* "It beats the grocery store" over the why cards, on the same edges */
 .cut-map-section .why-head { max-width: 980px; margin: var(--space-2xl) auto var(--space-lg); }
 .cut-map-section .why-head + .edge-grid { margin-top: 0; }
+/* home page: the cut map moved off, so the heading now opens the section */
+.cut-map-section .why-head:first-child { margin-top: 0; }
+
+/* "Split a steer with friends" is highlighted wherever it appears (home, How It Works,
+   Pricing) with the gold edge the order page's split note uses. On home and How It Works
+   it sits in its own .friends-band section with an order button */
+.friends-band { padding-top: var(--space-3xl); padding-bottom: 0; }
+.friends-band .split-band { margin: 0; }
+/* How It Works: the cut map's tinted section follows the band, so leave the same gap */
+.friends-band + .section-tint { margin-top: var(--space-3xl); }
+.storefront .split-band { border: 1.5px solid var(--gold); background: var(--espresso); }
+.split-band-btn { margin-top: var(--space-lg); }
+
+/* customer pages open straight at the top when you follow a link, instead of gliding up
+   from where you were. (The shared `html { scroll-behavior: smooth }` stays for the
+   Ranch Office, which has no .storefront.) */
+html:has(.storefront) { scroll-behavior: auto; }
+
+/* Pricing: the intro line stands out a little, in Spectral and the logo gold */
+.pricing-lede { font-family: var(--font-display); font-weight: 500; font-size: clamp(1.2rem, 2vw, 1.5rem); line-height: 1.45; color: var(--brass); max-width: 36rem; }
+
+/* home page: "See pricing", centred under the price box */
+.price-band-actions { display: flex; justify-content: center; margin-top: var(--space-xl); }
+
+/* How It Works: the ways into the Pricing page. A text link under the intro and in the
+   "The money" card, and a band (no numbers) where the price cards used to be */
+.pricing-link { display: inline-block; margin-top: var(--space-md); }
+.pricing-teaser {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-xl); align-items: center;
+  border: 1px solid var(--dusky, var(--line-strong)); border-radius: var(--radius);
+  padding: var(--space-xl);
+}
+.pricing-teaser h2 { font-size: clamp(1.4rem, 2.6vw, 2rem); margin-top: var(--space-xs); }
+.pricing-teaser p { margin-top: var(--space-sm); max-width: 52ch; color: var(--ink-2); }
+@media (max-width: 700px) { .pricing-teaser { grid-template-columns: 1fr; gap: var(--space-lg); } .pricing-teaser .btn { justify-self: start; } }
+
+/* header: with "Pricing" added there are three links plus the button. Keep each on one
+   line, and between phone width (where the links hide) and 920px, set the header a
+   little smaller so it all fits on one row */
+.storefront .site-nav a { white-space: nowrap; }
+@media (min-width: 701px) { .storefront .brand-name { white-space: nowrap; } }
+@media (min-width: 701px) and (max-width: 920px) {
+  .storefront .site-header { gap: var(--space-md); }
+  .storefront .brand-name { font-size: 1.2rem; }
+  .storefront .site-nav { gap: 12px; }
+  .storefront .site-nav a { font-size: 0.82rem; }
+  .storefront .site-nav .nav-cta { padding-left: 12px; padding-right: 12px; }
+}
 /* the price box right under the why cards, on the same edges */
 .price-box { max-width: 980px; }
 .why-head-link {
@@ -2026,6 +2091,31 @@ h3.d { font-size: 1.4rem; }
 .yield-facts > div { border-top: 1px solid var(--dusky, var(--line)); padding-top: var(--space-sm); }
 .yield-facts dt { font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--mute); }
 .yield-facts dd { font-family: var(--font-display); font-weight: 600; font-size: 1.02rem; margin-top: 2px; }
+/* the pricing cards merged in (How It Works): "Most popular" sits centred on the gold edge,
+   deposit and balance are a second facts row, and the sample cut-sheet link is centred last */
+.yield-card .share-badge { right: auto; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.yield-card .share-feeds { margin-top: var(--space-md); }
+.yield-facts.yield-pay { margin-top: 0; padding-top: var(--space-sm); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.yield-pay dd sup { font-size: 0.6em; color: var(--mute); }
+.yield-card .share-sample { margin: var(--space-md) auto 0; }
+
+/* How It Works: the King Soopers comparison takes less room. The three totals sit in one
+   slim row, and the cut-by-cut table folds away behind a button (open on arrival from the
+   home page's "See the cut-by-cut comparison" link) */
+.savings-compact { padding: var(--space-lg); gap: var(--space-md) var(--space-lg); grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.savings-compact .savings-big { font-size: clamp(1.8rem, 3.2vw, 2.4rem); }
+@media (max-width: 640px) { .savings-compact { grid-template-columns: 1fr; } }
+.cut-compare > summary {
+  display: inline-flex; align-items: center; gap: var(--space-sm);
+  padding: 10px 18px; border: 1px solid var(--dusky, var(--line-strong)); border-radius: var(--radius);
+  font-weight: 600; font-size: 0.95rem; cursor: pointer; list-style: none; user-select: none;
+}
+.cut-compare > summary::-webkit-details-marker { display: none; }
+.cut-compare > summary::after { content: "+"; font-size: 1.15rem; line-height: 1; color: var(--brass); }
+.cut-compare[open] > summary::after { content: "–"; }
+.cut-compare > summary:hover { border-color: var(--brass); }
+.cut-compare > summary:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+.cut-compare[open] > .savings-table-wrap { margin-top: var(--space-md); }
 
 /* a full-width photo with no words over it (How It Works) */
 .photo-wide img { width: 100%; height: clamp(240px, 40vw, 520px); object-fit: cover; object-position: center 62%; }
