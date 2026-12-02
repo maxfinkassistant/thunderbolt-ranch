@@ -12,6 +12,7 @@ import { join, resolve } from "node:path";
 const ROUTES = [
   { path: "/", slug: "home" },
   { path: "/how-it-works", slug: "how-it-works" },
+  { path: "/pricing", slug: "pricing" },
   { path: "/order", slug: "order" },
   { path: "/track", slug: "track" },
   { path: "/customers", slug: "ranch-office", passcode: "KERSEY" },
