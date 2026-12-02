@@ -7,7 +7,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { SHARES, SEASONS, CURRENT_SEASON, DEPOSIT, seasonOf, money } from "../data/config";
 import { getOrder, updateOrderStatus, type Order } from "../lib/store";
 import { downloadCutSheet } from "../lib/cutsheetPdf";
-import { backendConfigured, checkDeposit } from "../lib/api";
+import { backendConfigured, checkDeposit, customerError } from "../lib/api";
 import { refreshAvailability } from "../lib/availability";
 import GroupPanel from "../components/GroupPanel";
 
@@ -37,7 +37,7 @@ export default function Booked() {
       setDepositUrl(r.depositUrl);
       if (r.paid) { updateOrderStatus(code, "reserved"); refreshAvailability(); }
     } catch (e) {
-      setError((e as Error).message);
+      setError(customerError(e));
       setPaid(false);
     }
   };
@@ -107,7 +107,7 @@ export default function Booked() {
 
       <div className="next-steps">
         {[
-          ["Now", `Your ${money(DEPOSIT)} deposit holds your ${SHARES[order.share].label.toLowerCase()}. You can adjust your cut sheet until your steer goes to the butcher.`],
+          ["Now", `${order.depositKind === "covered" ? "Your group's deposit holds" : order.depositKind === "group" ? "Your group deposit holds" : `Your ${money(DEPOSIT)} deposit holds`} your ${SHARES[order.share].label.toLowerCase()}. You can adjust your cut sheet until your steer goes to the butcher.`],
           [`This ${season.name}`, "Harvest. Your beef dry-ages 14 days at Colorado Custom in Kersey."],
           ["Once weighed", "You'll get an invoice email with your filled-out cut sheet and your exact balance. Pay it by bank (no fee) or card from the link, then sign off."],
           [season.pickup, `Pickup in Kersey — we'll confirm the date. About ${SHARES[order.share].takehome} lb, frozen and boxed, so leave room in the vehicle.`],

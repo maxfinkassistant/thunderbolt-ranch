@@ -533,15 +533,18 @@ export interface SavingsRow {
 }
 
 export function savingsFor(share: ShareId): { rows: SavingsRow[]; totals: { lbs: number; yours: number; store: number; saved: number; storePerLb: number } } {
+  /* Rows show rounded pounds, but the money uses the exact split, and the
+     totals are the share's own take-home and price, so this comparison
+     quotes the same numbers as the share cards. */
   const frac = SHARES[share].frac;
   const rows = GROCERY_CUTS.map((cut) => {
-    const lbs = Math.round(cut.lbsWhole * frac);
-    const yours = lbs * takehomeRate(share);
-    const store = lbs * cut.retail;
-    return { cut, lbs, yours, store, saved: store - yours };
+    const exact = cut.lbsWhole * frac;
+    const yours = exact * takehomeRate(share);
+    const store = exact * cut.retail;
+    return { cut, lbs: Math.round(exact), yours, store, saved: store - yours };
   });
-  const lbs = rows.reduce((n, r) => n + r.lbs, 0);
-  const yours = rows.reduce((n, r) => n + r.yours, 0);
+  const lbs = SHARES[share].takehome;
+  const yours = SHARES[share].total;
   const store = rows.reduce((n, r) => n + r.store, 0);
   return { rows, totals: { lbs, yours, store, saved: store - yours, storePerLb: store / lbs } };
 }

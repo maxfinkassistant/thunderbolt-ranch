@@ -118,7 +118,7 @@ export default function Order() {
       } catch (err) {
         setPlacing(false);
         setPlaceError(
-          `We couldn't reach the ranch's order system (${(err as Error).message}). ` +
+          `We couldn't reach the ranch's order system. ` +
           `Your order isn't lost — email ${RANCH_CONTACT.email} with code ${order.code}, or try again.`,
         );
         return;
