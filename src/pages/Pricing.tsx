@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import SplitSteerBand from "../components/SplitSteerBand";
 import {
-  SHARES, DEPOSIT, TAKEHOME_RATE_EST, SHARE_RATES, LIVE_TYP,
+  SHARES, DEPOSIT, SHARE_RATES, LIVE_TYP,
   SEASONS, CURRENT_SEASON, GROCERY_SOURCE, ASSET, takehomeRate, balanceAtPickup,
   savingsFor, money, money2, moneySigned, type ShareId,
 } from "../data/config";
@@ -137,7 +137,7 @@ export default function Pricing() {
               <span className="tag">You save</span>
               <div className="d savings-big">{money(sv.totals.saved)}</div>
               <p className="small mute">
-                on a {SHARES[savingsShare].label.toLowerCase()} — about {money2(sv.totals.store / sv.totals.lbs - TAKEHOME_RATE_EST)}/lb.
+                on a {SHARES[savingsShare].label.toLowerCase()} — about {money2(sv.totals.saved / sv.totals.lbs)}/lb.
               </p>
             </div>
           </div>

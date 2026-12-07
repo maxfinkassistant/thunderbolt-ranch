@@ -23,24 +23,29 @@ const STEPS = [
     b: `Pick a quarter, half, or whole. A ${money(DEPOSIT)} deposit holds it, whatever the size, and counts toward your total. Once this ${SEASON.name}'s steers are spoken for, new orders go to our ${NEXT.name} harvest (pickup ${NEXT.pickupText}).`,
   },
   {
-    when: "Before harvest",
+    when: "Today",
     t: "Build your cut sheet",
-    b: "A guided walk-through asks one question at a time, from steak thickness to ground beef packages, and explains every cut in plain English. We fill out the butcher's form from your answers.",
+    b: "A guided walk-through asks one question at a time, from steak thickness to ground beef packages, and explains every cut in plain English. We fill out the butcher's form from your answers. You can change it until you sign it.",
   },
   {
     when: `This ${SEASON.name}`,
     t: "Harvest",
-    b: `Your animal is processed at ${PROCESSOR.name} in Kersey — a Colorado butcher, twenty minutes up the road from the ranch.`,
+    b: `Your animal is processed at ${PROCESSOR.name} in Kersey — a Colorado butcher, twenty minutes up the road from the ranch. Then we match your order to your animal's tag number.`,
   },
   {
     when: "14 days",
     t: "The 14-day hang",
-    b: "Your beef dry-ages for two weeks — the old-fashioned tenderizing step most store beef never gets. Then it's cut to your sheet, vacuum-sealed, and labeled.",
+    b: "Your beef dry-ages for two weeks — the old-fashioned tenderizing step most store beef never gets. Then it's weighed.",
   },
   {
     when: "After the hang",
-    t: "Your invoice",
-    b: "Once your animal is weighed you get an email with your filled-out cut sheet and your exact balance. Review it, pay by bank (no fee) or card from the link, and sign off — that sends your cut sheet to the butcher.",
+    t: "Review, sign, and pay",
+    b: "We email you your cut sheet to look over one last time, with your exact balance based on your beef's hanging weight. Make any last changes, sign it, and pay by bank (no fee) or card from the link. Once you sign, your cut sheet is locked and goes to the butcher.",
+  },
+  {
+    when: "After you sign",
+    t: "Cut and wrapped",
+    b: `${PROCESSOR.name} cuts your beef to your signed sheet, then vacuum-seals and labels every package.`,
   },
   {
     when: SEASON.pickup,
@@ -86,7 +91,9 @@ export default function HowItWorks() {
         />
       </section>
 
-      {/* the 5 steps */}
+      {/* the steps, in Josh's order (Dec 2026): order and cut sheet, harvest and tag number,
+          the hang and weigh, review / sign / pay (signing locks the sheet and sends it to the
+          butcher), cut and wrap, pickup */}
       <section className="page section section-tint">
         <div className="wide" style={{ maxWidth: 780 }}>
           <div style={{ display: "grid", gap: 0 }}>
@@ -236,8 +243,7 @@ export default function HowItWorks() {
               <h3 className="d">American beef, and you know the ranch</h3>
               <p>
                 Born, raised, and processed in Colorado. We own every animal from conception to
-                harvest: no sale barns, no middlemen. You can even call Josh and ask about your
-                animal.
+                harvest: no sale barns, no middlemen.
               </p>
             </div>
           </div>
