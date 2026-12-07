@@ -2010,6 +2010,18 @@ html:has(.storefront) { scroll-behavior: auto; }
 /* home page: "See pricing", centred under the price box */
 .price-band-actions { display: flex; justify-content: center; margin-top: var(--space-xl); }
 
+/* home page: "How it works" buttons down the page, so there's always one close by.
+   Centred under the why cards and beside "See pricing"; in the Colorado band it sits
+   under the words, styled like the header photo's ghost button */
+.home-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-sm); margin-top: var(--space-xl); }
+.photo-band-actions { margin-top: var(--space-lg); }
+.photo-band-left .btn-ghost { color: var(--on-dark); background: oklch(18% 0.02 70 / 0.45); }
+.photo-band-left .btn-ghost:hover:not(:disabled) { border-color: var(--on-dark); background: oklch(18% 0.02 70 / 0.6); }
+@media (max-width: 700px) {
+  .home-actions .btn-big,
+  .photo-band-actions .btn-big { padding: 14px 22px; }
+}
+
 /* How It Works: the ways into the Pricing page. A text link under the intro and in the
    "The money" card, and a band (no numbers) where the price cards used to be */
 .pricing-link { display: inline-block; margin-top: var(--space-md); }

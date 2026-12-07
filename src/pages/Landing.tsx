@@ -60,6 +60,10 @@ export default function Landing() {
               Colorado Custom in Kersey. We own every animal from conception to
               harvest: no sale barns, no middlemen.
             </p>
+            {/* a way into How It Works every screen or so down the page */}
+            <div className="photo-band-actions">
+              <Link to="/how-it-works" className="btn btn-ghost btn-big">How it works</Link>
+            </div>
           </div>
         </div>
       </section>
@@ -107,6 +111,9 @@ export default function Landing() {
               </p>
             </div>
           </div>
+          <div className="home-actions">
+            <Link to="/how-it-works" className="btn btn-ghost btn-big">How it works</Link>
+          </div>
         </div>
       </section>
 
@@ -140,9 +147,10 @@ export default function Landing() {
             <p className="dim">{QUALITY}</p>
           </div>
         </div>
-        {/* the way into the Pricing page from home (phones have no header links) */}
-        <div className="wide price-band-actions">
+        {/* the ways into Pricing and How It Works from home (phones have no header links) */}
+        <div className="wide price-band-actions home-actions">
           <Link to="/pricing" className="btn btn-ghost btn-big">See pricing</Link>
+          <Link to="/how-it-works" className="btn btn-ghost btn-big">How it works</Link>
         </div>
       </section>
 
