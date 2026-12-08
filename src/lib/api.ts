@@ -112,13 +112,27 @@ export interface Office {
   orders: Order[];
   steers?: Steer[];
   settings?: SeasonSettings;
+  promos?: Promo[];        // absent until the script has promo codes
+}
+
+/** A charity promo code as the office sees it: uses are the orders
+    placed with it, counted by the script from the Orders sheet. */
+export interface Promo {
+  code: string;
+  charity: string;
+  limit: number;
+  active: boolean;
+  createdAt?: string;
+  notes?: string;
+  used: number;
+  orders: string[];
 }
 
 export async function fetchOffice(adminKey: string): Promise<Office> {
   const r = await call<{ ok: boolean } & Office>(
     `${BACKEND_URL}?action=list&key=${encodeURIComponent(adminKey)}`,
   );
-  return { orders: r.orders, steers: r.steers, settings: r.settings };
+  return { orders: r.orders, steers: r.steers, settings: r.settings, promos: r.promos };
 }
 
 const admin = (adminKey: string, body: Record<string, unknown>) =>
@@ -126,6 +140,11 @@ const admin = (adminKey: string, body: Record<string, unknown>) =>
 
 export const pushSteer = (adminKey: string, steer: Steer, originalId?: string) =>
   admin(adminKey, { action: "steer", steer, originalId });
+
+/** Add a promo code, or change its charity, limit, notes or on/off.
+    Codes are never deleted — a used one is switched off. */
+export const savePromo = (adminKey: string, promo: Pick<Promo, "code" | "charity" | "limit" | "active" | "notes">) =>
+  admin(adminKey, { action: "promo-save", promo });
 
 export const removeSteer = (adminKey: string, id: string) =>
   admin(adminKey, { action: "steer-delete", id });

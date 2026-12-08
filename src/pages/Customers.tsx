@@ -18,14 +18,15 @@ import { downloadCutSheet, buildFilledCutSheet, bytesToBase64 } from "../lib/cut
 import { finalPrice, depositCredit } from "../lib/estimate";
 import {
   backendConfigured, checkAdminKey, fetchOffice, pushStatus,
-  pushSteer, removeSteer, pushAssignment, pushSettings, sendInvoice, checkStripe, checkDeposit, sendPickupReady, pushContact, type Contact, type Office,
+  pushSteer, removeSteer, pushAssignment, pushSettings, sendInvoice, checkStripe, checkDeposit, sendPickupReady, pushContact, savePromo, type Contact, type Office, type Promo,
 } from "../lib/api";
 import { refreshAvailability, steerCount } from "../lib/availability";
 import { csvDownload } from "../lib/csv";
 import SteerTracker from "../components/SteerTracker";
 import StripePanel from "../components/StripePanel";
+import PromoPanel from "../components/PromoPanel";
 
-type Tab = "roster" | "groups" | "steers" | "customers" | "stripe";
+type Tab = "roster" | "groups" | "steers" | "customers" | "promos" | "stripe";
 
 /** What the order actually costs once its steer has been weighed —
     at that animal's rate, which may sit under the standard one. */
@@ -56,23 +57,23 @@ const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 function exportCustomers(orders: Order[], steers: Steer[], season: Season) {
   csvDownload(`thunderbolt-${slug(season.label)}-customers.csv`,
-    ["code", "status", "name", "email", "phone", "address", "share", "harvest", "steer", "steer_hanging_lbs", "kill_date", "est_ready", "created"],
+    ["code", "status", "name", "email", "phone", "address", "share", "harvest", "steer", "steer_hanging_lbs", "kill_date", "est_ready", "created", "promo_code"],
     orders.map((o) => {
       const st = steers.find((x) => x.id === o.steer);
       return [o.code, o.status, o.name, o.email, o.phone, o.address, SHARES[o.share].label, season.label,
-        o.steer ?? "", st?.hangingWeight ?? "", st?.killDate ?? "", st?.readyDate ?? "", new Date(o.createdAt).toISOString().slice(0, 10)];
+        o.steer ?? "", st?.hangingWeight ?? "", st?.killDate ?? "", st?.readyDate ?? "", new Date(o.createdAt).toISOString().slice(0, 10), o.promoCode ?? ""];
     }));
 }
 
 function exportInvoices(orders: Order[], steers: Steer[], season: Season) {
   csvDownload(`thunderbolt-${slug(season.label)}-invoices.csv`,
-    ["code", "name", "email", "share", "steer", "hanging_lbs", "share_lbs", "rate_per_lb", "beef_total", "patty_lbs", "patty_charge", "total", "deposit", "balance", "priced_on", "status"],
+    ["code", "name", "email", "share", "steer", "hanging_lbs", "share_lbs", "rate_per_lb", "beef_total", "patty_lbs", "patty_charge", "total", "deposit", "balance", "priced_on", "status", "promo_code"],
     orders.map((o) => {
       const st = steers.find((x) => x.id === o.steer);
       const p = finalPrice(o.share, st, o.cutSheet, o.groupFrac, depositCredit(o), o.season);
       return p
-        ? [o.code, o.name, o.email, SHARES[o.share].label, o.steer ?? "", p.hangingLbs, p.shareLbs, p.rate.toFixed(2), p.beefTotal, p.pattyLbs, p.pattyCharge, p.total, p.deposit, p.balance, "actual weight", o.status]
-        : [o.code, o.name, o.email, SHARES[o.share].label, o.steer ?? "", "", SHARES[o.share].hanging, HANGING_RATE.toFixed(2), SHARES[o.share].total, "", "", SHARES[o.share].total, depositCredit(o), SHARES[o.share].total - depositCredit(o), "estimate", o.status];
+        ? [o.code, o.name, o.email, SHARES[o.share].label, o.steer ?? "", p.hangingLbs, p.shareLbs, p.rate.toFixed(2), p.beefTotal, p.pattyLbs, p.pattyCharge, p.total, p.deposit, p.balance, "actual weight", o.status, o.promoCode ?? ""]
+        : [o.code, o.name, o.email, SHARES[o.share].label, o.steer ?? "", "", SHARES[o.share].hanging, HANGING_RATE.toFixed(2), SHARES[o.share].total, "", "", SHARES[o.share].total, depositCredit(o), SHARES[o.share].total - depositCredit(o), "estimate", o.status, o.promoCode ?? ""];
     }));
 }
 
@@ -397,6 +398,12 @@ export default function Customers() {
   );
   const steers = useMemo(() => (live ? remote?.steers ?? [] : listSteers()), [live, remote, tick]);
   const settings = useMemo(() => (live ? remote?.settings ?? DEFAULT_SETTINGS : getSettings()), [live, remote, tick]);
+  /* demo mode has the one demo code, read-only */
+  const promos: Promo[] = useMemo(() => {
+    if (live) return remote?.promos ?? [];
+    const used = orders.filter((o) => o.promoCode === "DEMO-CHARITY").map((o) => o.code);
+    return [{ code: "DEMO-CHARITY", charity: "Demo Charity", limit: 999, active: true, notes: "demo mode only", used: used.length, orders: used }];
+  }, [live, remote, orders]);
   /* an Apps Script from before steer tracking answers without these */
   const steersReady = !live || !remote || remote.steers !== undefined;
   const notes = useMemo(() => getNotes(), [tick]);
@@ -454,7 +461,7 @@ export default function Customers() {
       ? `Email ${o.name} their final invoice? ${money(price.balance)} due at ${money2(price.rate)}/lb `
         + `(down from ${money2(price.standardRate)}), and they'll be told why.`
       : `Email ${o.name} their final invoice? ${money(price.balance)} due at ${money2(price.rate)}/lb.`;
-    const noDeposit = o.depositKind !== "covered" && !o.depositPaidAt
+    const noDeposit = o.depositKind !== "covered" && o.depositKind !== "promo" && !o.depositPaidAt
       ? `\n\nNo deposit is on file for this order, so nothing comes off for one — they'll be billed the full ${money(price.total)}.`
       : "";
     if (!window.confirm(ask + noDeposit)) return;
@@ -513,6 +520,9 @@ export default function Customers() {
   };
 
   /* the whole steer at once — paid customers only; the rest wait for their own button */
+  const storePromo = (p: Pick<Promo, "code" | "charity" | "limit" | "active" | "notes">) =>
+    commit(() => {}, () => savePromo(adminKey, p));
+
   const steerReady = async (steer: Steer) => {
     const todo = orders.filter((o) => o.steer === steer.id && !o.sample && !o.readyEmailedAt);
     const paid = todo.filter((o) => o.paidAt);
@@ -590,9 +600,11 @@ export default function Customers() {
     (t, o) => ({
       hanging: t.hanging + SHARES[o.share].hanging,
       revenue: t.revenue + SHARES[o.share].total,
-      deposits: t.deposits + depositCredit(o),
+      /* a promo code's $300 is credited on the bill but never arrived */
+      deposits: t.deposits + (o.depositKind === "promo" ? 0 : depositCredit(o)),
+      promo: t.promo + (o.depositKind === "promo" ? depositCredit(o) : 0),
     }),
-    { hanging: 0, revenue: 0, deposits: 0 },
+    { hanging: 0, revenue: 0, deposits: 0, promo: 0 },
   );
 
   return (
@@ -603,7 +615,7 @@ export default function Customers() {
           <h2 className="d" style={{ fontSize: "2rem" }}>Customers &amp; orders</h2>
           <p className="small mute" style={{ marginTop: 4 }}>
             {orders.length} orders · ~{totals.hanging.toLocaleString()} lb hanging committed ·
-            {" "}{money(totals.revenue)} booked ({money(totals.deposits)} in deposits)
+            {" "}{money(totals.revenue)} booked ({money(totals.deposits)} in deposits{totals.promo > 0 && ` · ${money(totals.promo)} covered by promo codes`})
             {live && !remote && !loadError && " · loading from the order sheet…"}
             {!live && " · local demo mode"}
           </p>
@@ -633,12 +645,13 @@ export default function Customers() {
       </div>
 
       <div className="admin-tabs">
-        {((live ? ["roster", "groups", "steers", "customers", "stripe"] : ["roster", "groups", "steers", "customers"]) as Tab[]).map((t) => (
+        {((live ? ["roster", "groups", "steers", "customers", "promos", "stripe"] : ["roster", "groups", "steers", "customers", "promos"]) as Tab[]).map((t) => (
           <button key={t} className={"admin-tab" + (tab === t ? " on" : "")} onClick={() => setTab(t)}>
             {t === "roster" ? `Harvest roster (${orders.length})`
               : t === "groups" ? `Groups (${groups.length})`
               : t === "steers" ? `Steers (${steers.length})`
               : t === "stripe" ? "Stripe"
+              : t === "promos" ? `Promo codes (${promos.length})`
               : `Customers (${customers.length})`}
           </button>
         ))}
@@ -659,7 +672,7 @@ export default function Customers() {
                 const actual = price?.total ?? null;
                 return (
                 <tr key={o.code} className={o.status === "pending-deposit" ? "row-pending" : ""}>
-                  <td className="mono">{o.code}{o.sample && <span className="admin-chip">sample</span>}{o.status === "pending-deposit" && <span className="admin-chip hot">no deposit</span>}{o.status !== "pending-deposit" && !o.sample && live && o.depositKind !== "covered" && !o.depositPaidAt && <span className="admin-chip hot" title="Nothing in the sheet's Deposit paid at — the invoice bills the full amount">no deposit on file</span>}</td>
+                  <td className="mono">{o.code}{o.sample && <span className="admin-chip">sample</span>}{o.status === "pending-deposit" && <span className="admin-chip hot">no deposit</span>}{o.status !== "pending-deposit" && !o.sample && live && o.depositKind !== "covered" && o.depositKind !== "promo" && !o.depositPaidAt && <span className="admin-chip hot" title="Nothing in the sheet's Deposit paid at — the invoice bills the full amount">no deposit on file</span>}</td>
                   <td>
                     {editing === o.code ? (
                       <ContactEditor
@@ -718,6 +731,7 @@ export default function Customers() {
                     )}
                     {o.depositKind === "group" && <span className="admin-chip done">$600 group deposit</span>}
                     {o.depositKind === "covered" && <span className="admin-chip">deposit covered by group</span>}
+                    {o.depositKind === "promo" && <span className="admin-chip done">promo {o.promoCode}{o.promoCharity ? ` · ${o.promoCharity}` : ""}</span>}
                   </td>
                   <td>
                     <select
@@ -929,6 +943,10 @@ export default function Customers() {
       )}
 
       {tab === "stripe" && live && <StripePanel adminKey={adminKey} orders={orders} tick={tick} />}
+
+      {tab === "promos" && (
+        <PromoPanel promos={promos} ready={!live || !remote || remote.promos !== undefined} onSave={live ? storePromo : undefined} />
+      )}
 
       {tab === "customers" && (
         <div style={{ display: "grid", gap: "var(--space-sm)" }}>
