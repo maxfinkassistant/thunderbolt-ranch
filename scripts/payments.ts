@@ -259,6 +259,33 @@ ok(r.ok === false && /not found/.test(r.error), "unknown order refused");
 r = post({ key: "x", action: "contact", codes: ["TR-SHARE1"], name: "X", email: "x@example.com" });
 ok(r.ok === false && r.error === "bad key", "contact edit needs the admin key");
 
+// P. charity promo codes: saved from the Ranch Office, checked by the order form
+const savePromo = (promo: any, key = "k") => post({ key, action: "promo-save", promo });
+r = savePromo({ code: "charity-run", charity: "Weld Food Bank", limit: 2, active: true });
+ok(r.ok, "promo saved: " + JSON.stringify(r));
+ok(sheets.Promos?.grid.some((x: any[]) => x[0] === "CHARITY-RUN"), "Promos tab made, code stored upper-case");
+r = get({ action: "promo", code: " charity-run " });
+ok(r.ok && r.valid === true && r.charity === "Weld Food Bank", "code matches trimmed, any case: " + JSON.stringify(r));
+ok(!("limit" in r) && !("used" in r) && !("promos" in r), "public check shows no limit, uses or other codes");
+r = get({ action: "promo", code: "NOPE-NOPE" });
+ok(r.ok && r.valid === false && r.reason === "unknown", "unknown code: " + JSON.stringify(r));
+savePromo({ code: "CHARITY-RUN", charity: "Weld Food Bank", limit: 2, active: false });
+r = get({ action: "promo", code: "charity-run" });
+ok(r.valid === false && r.reason === "off", "switched-off code: " + JSON.stringify(r));
+ok(sheets.Promos.grid.filter((x: any[]) => x[0] === "CHARITY-RUN").length === 1, "saving again updates the code, no duplicate row");
+savePromo({ code: "CHARITY-RUN", charity: "Weld Food Bank", limit: 2, active: true });
+r = savePromo({ code: "no spaces!", charity: "X", limit: 1, active: true });
+ok(r.ok === false && /letters, digits and dashes/.test(r.error), "bad code format refused: " + r.error);
+r = savePromo({ code: "GOOD-ONE", charity: " ", limit: 1, active: true });
+ok(r.ok === false && /charity/.test(r.error), "empty charity refused: " + r.error);
+r = savePromo({ code: "GOOD-ONE", charity: "X", limit: 0, active: true });
+ok(r.ok === false && /limit/.test(r.error), "limit under 1 refused: " + r.error);
+r = savePromo({ code: "GOOD-ONE", charity: "X", limit: 1, active: true }, "x");
+ok(r.ok === false && r.error === "bad key", "saving a promo needs the admin key");
+r = get({ action: "list", key: "k" });
+const listed = (r.promos || []).find((x: any) => x.code === "CHARITY-RUN");
+ok(listed && listed.used === 0 && listed.limit === 2 && listed.active === true && listed.charity === "Weld Food Bank" && Array.isArray(listed.orders), "office list shows the code, its limit and uses: " + JSON.stringify(listed));
+
 console.log(`\n${bad} failures · ${outbox.length} emails · ${stripeCalls} Stripe calls`);
 
 /* write the customer-facing HTML out for a look */

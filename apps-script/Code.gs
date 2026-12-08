@@ -17,6 +17,9 @@
  *   POST {action:"steer-delete", key, id}          → removes a steer.
  *   POST {action:"settings", key, capacity, offline} → steers this season, and
  *                                   how many were reserved off the site.
+ *   GET  ?action=promo&code=…    → is a charity promo code good right now
+ *                                   (public; never shows limits or other codes).
+ *   POST {action:"promo-save", key, promo} → adds or edits a charity promo code.
  *
  * Setup (once, ~3 minutes) — see docs/SETUP-TODAY.md:
  *   1. script.google.com → New project → paste this file → save.
@@ -71,6 +74,7 @@ const HEADERS = [
   "Referral", "Group", "Deposit link id", "Deposit link URL", "Deposit paid at",
   "Deposit kind", "Deposit amount", "Group target",
   "Ready emailed at", "Paid with", "Clearing emailed at",
+  "Promo code",
 ];
 const COL_STATUS = 3, COL_STEER = 15, COL_SEASON = 16;
 /* final-invoice workflow columns (1-based) */
@@ -82,7 +86,8 @@ const COL_INVOICED = 17, COL_PLINK_ID = 18, COL_PLINK_URL = 19, COL_TOKEN = 20,
       COL_DEP_KIND = 33, COL_DEP_AMT = 34, COL_TARGET = 35,
       COL_READY_AT = 36,    // when the ready-for-pickup email went out
       COL_PAID_WITH = 37,   // "Visa •••• 4242 · $1,301", for the paid invoice
-      COL_CLEARING = 38;    // when the "bank payment received, clearing" email went out
+      COL_CLEARING = 38,    // when the "bank payment received, clearing" email went out
+      COL_PROMO = 39;       // the charity promo code an order was placed with
 
 const SITE_URL = "https://thunderboltbeef.com";
 const RANCH_INBOX = "thunderboltbeef@gmail.com";
@@ -170,6 +175,64 @@ function steerSheet_() {
     sh.getRange(1, 1, 1, STEER_HEADERS.length).setValues([STEER_HEADERS]).setFontWeight("bold");
   }
   return sh;
+}
+
+/* ---------------- charity promo codes ----------------
+   A code covers an order's own $300 deposit and the $300 still comes off
+   the bill. Uses are counted from the Orders sheet, never stored, so the
+   count can't drift; a code is switched off, never deleted. */
+
+const PROMO_SHEET = "Promos";
+const PROMO_HEADERS = ["Code", "Charity", "Use limit", "Active", "Created at", "Notes"];
+const PROMO_FORMAT = /^[A-Z0-9-]{3,24}$/;
+
+function promoSheet_() {
+  const ss = book_();
+  let sh = ss.getSheetByName(PROMO_SHEET);
+  if (!sh) {
+    sh = ss.insertSheet(PROMO_SHEET);
+    sh.appendRow(PROMO_HEADERS);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, PROMO_HEADERS.length).setFontWeight("bold");
+    sh.getRange("A:A").setNumberFormat("@");
+  }
+  return sh;
+}
+
+function normPromo_(s) { return String(s || "").trim().toUpperCase(); }
+
+/* Every code with its uses: the orders placed with it. */
+function promos_() {
+  const sh = promoSheet_();
+  const last = sh.getLastRow();
+  if (last < 2) return [];
+  const byCode = {};
+  rows_().forEach(r => {
+    const c = normPromo_(r[COL_PROMO - 1]);
+    if (c) (byCode[c] = byCode[c] || []).push(String(r[0]));
+  });
+  return sh.getRange(2, 1, last - 1, PROMO_HEADERS.length).getValues()
+    .filter(r => normPromo_(r[0]) !== "")
+    .map(r => {
+      const code = normPromo_(r[0]);
+      const orders = byCode[code] || [];
+      return {
+        code: code, charity: String(r[1] || "").trim(), limit: Number(r[2]) || 0,
+        active: r[3] === true || String(r[3]).toUpperCase() === "TRUE",
+        createdAt: r[4] ? dateText_(r[4]) : "", notes: String(r[5] || ""),
+        used: orders.length, orders: orders,
+      };
+    });
+}
+
+/* Is the code good right now: { valid, charity } or { valid: false, reason }. */
+function promoCheck_(code) {
+  const c = normPromo_(code);
+  const p = c && promos_().find(x => x.code === c);
+  if (!p) return { valid: false, reason: "unknown" };
+  if (!p.active) return { valid: false, reason: "off" };
+  if (p.used >= p.limit) return { valid: false, reason: "used up" };
+  return { valid: true, charity: p.charity };
 }
 
 /* yyyy-mm-dd → "October 16, 2026" for anything a customer reads. */
@@ -376,7 +439,12 @@ function doGet_(e) {
       orders: (function () { const all = rows_().map(orderFromRow_).filter(Boolean); const groups = groupInfo_(all); all.forEach(o => withGroup_(o, groups)); return all; })(),
       steers: steers_(),
       settings: settings_(),
+      promos: promos_(),
     });
+  }
+  if (q.action === "promo") {
+    const check = promoCheck_(q.code);
+    return json_(Object.assign({ ok: true }, check));
   }
   if (q.action === "availability") {
     const a = availability_();
@@ -395,7 +463,7 @@ function doPost_(e) {
   let body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: "bad json" }); }
 
-  if (["status", "assign", "steer", "steer-delete", "settings", "invoice", "stripe-check", "stripe-activity", "stripe-ledger", "pickup-ready", "contact"].indexOf(body.action) >= 0) {
+  if (["status", "assign", "steer", "steer-delete", "settings", "invoice", "stripe-check", "stripe-activity", "stripe-ledger", "pickup-ready", "contact", "promo-save"].indexOf(body.action) >= 0) {
     if (!isAdmin_(body.key)) return json_({ ok: false, error: "bad key" });
     return adminPost_(body);
   }
@@ -736,6 +804,24 @@ function adminPost_(body) {
     return json_(out);
   }
 
+
+  if (body.action === "promo-save") {
+    const p = body.promo || {};
+    const code = normPromo_(p.code);
+    const charity = String(p.charity || "").trim();
+    const limit = Math.round(Number(p.limit));
+    if (!PROMO_FORMAT.test(code)) return json_({ ok: false, error: "code: letters, digits and dashes, 3–24" });
+    if (!charity) return json_({ ok: false, error: "charity name is required" });
+    if (!(limit >= 1)) return json_({ ok: false, error: "use limit must be 1 or more" });
+    const sh = promoSheet_();
+    const last = sh.getLastRow();
+    const codes = last < 2 ? [] : sh.getRange(2, 1, last - 1, 1).getValues().map(r => normPromo_(r[0]));
+    const i = codes.indexOf(code);
+    const active = p.active !== false;
+    if (i < 0) sh.appendRow([code, charity, limit, active, new Date(), String(p.notes || "")]);
+    else sh.getRange(i + 2, 2, 1, 5).setValues([[charity, limit, active, sh.getRange(i + 2, 5).getValue(), String(p.notes || "")]]);
+    return json_({ ok: true });
+  }
 
   if (body.action === "settings") {
     const capacity = Math.round(Number(body.capacity));
