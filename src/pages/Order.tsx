@@ -329,7 +329,7 @@ export default function Order() {
       : promoCheck?.code !== promoCode ? "Checking the code…"
       : !promoCheck.valid ? (promoCheck.reason === "unreachable"
         ? "We couldn't check that code just now — it's checked again when you reserve."
-        : `That code isn't valid or has been used up — you can still reserve with the ${money(DEPOSIT)} deposit.`)
+        : "That code isn't valid or has been used up — your order still goes through as normal.")
       : baseKind === "group" ? `A charity code can't cover a group deposit — go back and choose ${money(DEPOSIT)} each, or clear the code.`
       : baseKind === "covered" ? "Your organizer's group deposit already covers you — no code needed."
       : `${promoCheck.charity} covers your ${money(DEPOSIT)} deposit — it comes off your total.`;

@@ -25,11 +25,12 @@ test("diffPayloads lists each differing path, old → new", () => {
   expect(diffPayloads({ s: [{ n: "Ribeye" }] }, { s: [{ n: "Strip" }] })).toEqual(['s.0.n: "Ribeye" → "Strip"']);
 });
 
-test("four scenarios, each ending at the place button with the test buyer", () => {
-  expect(SCENARIOS.map((s) => s.id)).toEqual(["solo-quarter", "half-joins-group", "whole", "organizer-group-deposit"]);
+test("five scenarios, each ending at the place button with the test buyer", () => {
+  expect(SCENARIOS.map((s) => s.id)).toEqual(["solo-quarter", "half-joins-group", "solo-quarter-promo", "whole", "organizer-group-deposit"]);
   expect(SCENARIOS.map((s) => s.expect)).toEqual([
     { depositKind: "single", deposit: 300, lands: "deposit" },
     { depositKind: "covered", deposit: 0, lands: "#/order/confirmed/<CODE>" },
+    { depositKind: "promo", deposit: 0, lands: "#/order/confirmed/<CODE>" },
     { depositKind: "single", deposit: 300, lands: "deposit" },
     { depositKind: "group", deposit: 600, lands: "deposit" },
   ]);
