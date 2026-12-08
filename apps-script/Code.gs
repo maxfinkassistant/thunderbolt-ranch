@@ -889,7 +889,7 @@ function relink_(from, to) {
    property in GA4_PROPERTY_ID; if that's missing or fails, the email
    still goes, with the orders and a line saying why. */
 
-const PAGE_NAMES_ = { "/": "Home", "/how-it-works": "How it works", "/pricing": "Pricing", "/order": "Order", "/track": "Track", "/privacy": "Privacy" };
+const PAGE_NAMES_ = { "/": "Home", "/how-it-works": "How it works", "/pricing": "Pricing", "/order": "Order", "/order/confirmed": "Order confirmed", "/track": "Track", "/confirm": "Invoice sign-off", "/privacy": "Privacy" };
 const CHANNEL_NAMES_ = {
   "Organic Search": "Search engines", "Organic Social": "Social media", "Direct": "Typed it in / texted link",
   "Referral": "Other websites", "Paid Search": "Search ads", "Paid Social": "Social ads", "Email": "Email", "Unassigned": "Other",
@@ -968,7 +968,8 @@ function ordersWeek_(w) {
       placed++;
       if (String(r[COL_DEP_KIND - 1]) === "promo") { const c = normPromo_(r[COL_PROMO - 1]); promos[c] = (promos[c] || 0) + 1; }
     }
-    if (inWeek(r[COL_DEP_PAID - 1])) deposits++;
+    /* a friend an organizer's $600 covers is stamped too, but paid nothing */
+    if (inWeek(r[COL_DEP_PAID - 1]) && String(r[COL_DEP_KIND - 1]) !== "covered") deposits++;
   });
   const a = availability_();
   return { placed: placed, deposits: deposits, promos: Object.keys(promos).map(c => ({ code: c, count: promos[c] })), reserved: a.reserved, capacity: a.capacity, season: a.season };

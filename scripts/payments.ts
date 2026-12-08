@@ -393,6 +393,8 @@ ordersGrid.push(orderRow({ ...spring, Code: "TR-WK0001", Status: "reserved", Nam
 ordersGrid.push(orderRow({ ...spring, Code: "TR-WK0002", Status: "reserved", Name: "Dee Week", Email: "dee@example.com", Created: new Date("2027-03-10T16:00:00Z"), "Deposit kind": "single", "Deposit amount": 300, "Deposit paid at": new Date("2027-03-10T17:00:00Z") }));
 ordersGrid.push(orderRow({ ...spring, Code: "TR-WK0003", Status: "pending-deposit", Name: "Pen Week", Email: "pen@example.com", Created: new Date("2027-03-14T22:00:00Z") }));   // Sunday evening in Denver
 ordersGrid.push(orderRow({ ...spring, Code: "TR-WK0004", Status: "reserved", Name: "Old Week", Email: "old@example.com", Created: new Date("2027-03-01T17:00:00Z"), "Deposit paid at": new Date("2027-03-15T17:00:00Z") }));   // both outside
+/* a friend the organizer's $600 covers gets a "Deposit paid at" stamp too, but paid nothing */
+ordersGrid.push(orderRow({ ...spring, Code: "TR-WK0005", Status: "reserved", Name: "Cov Week", Email: "cov@example.com", Created: new Date("2026-12-01T17:00:00Z"), "Deposit kind": "covered", "Deposit amount": 0, "Deposit paid at": new Date("2027-03-11T17:00:00Z") }));
 props.GA4_PROPERTY_ID = "123"; props.REPORT_EMAILS = "a@x.com,  b@x.com";
 const report = (when = "2027-03-15T15:00:00Z") => { const n = outbox.length; const res = gs.weeklyReport_(new Date(when)); return { res, mail: outbox.slice(n) }; };
 let wk = report();

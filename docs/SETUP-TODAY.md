@@ -129,6 +129,13 @@ and orders. One-time setup:
    Denver, USD → Web data stream `https://thunderboltbeef.com`. Copy the **Measurement ID**
    (`G-…`, on the stream) and the **Property ID** (digits, under Admin → Property details)
    and send both to Claude. Claude puts the `G-…` in `src/lib/analytics.ts` and pushes.
+   Two settings to change while you're there:
+   - **Stop double page views.** The site sends one page view per page itself. Stream →
+     Enhanced measurement (gear) → Page views → Show advanced settings → untick
+     **Page changes based on browser history events** → Save.
+   - **Keep the Privacy page true** ("no ads, never sell"). Admin → Data collection →
+     turn **Google signals** off; Admin → Account settings → untick the Google
+     data-sharing boxes.
 2. **Tag the Business Profile link.** In the Google Business Profile, set Website to
    `https://thunderboltbeef.com/?utm_source=google&utm_medium=organic&utm_campaign=business-profile`
    so those visits show up as "Google Business Profile" in the email.
@@ -140,8 +147,10 @@ and orders. One-time setup:
 4. **Script Properties** (Project Settings → Script Properties):
    - `GA4_PROPERTY_ID` = the Property ID digits
    - `REPORT_EMAILS` = the people who get it, comma-separated (Max, Josh, Elizabeth)
-5. **Turn it on.** In the editor pick `installWeeklyReport` → **Run** once. To see one
-   right away, run `sendWeeklyReport`.
+5. **Turn it on.** Signed in as **thunderboltbeef@gmail.com** (a private window avoids the
+   wrong account; the timer runs as whoever installs it, and only that account can read
+   Analytics), in the editor pick `installWeeklyReport` → **Run** once. To see one right
+   away, run `sendWeeklyReport`.
 
 If Analytics isn't connected or can't be read, the email still goes out with the order
 numbers and a line saying why. The Business Profile's own numbers (searches, calls,
