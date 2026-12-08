@@ -117,6 +117,24 @@ Email column does **not** change where invoices and receipts go). If the same em
 other orders, a checkbox offers to update those too — leave it off when one person ordered
 for someone else (that's how Connor Blakeman ended up under Josh's email).
 
+### Charity promo codes (as of 2026-12-08)
+
+For fundraisers: a code covers one order's own $300 deposit, the order is reserved right
+away with nothing paid, and the $300 comes off that order's final invoice (the ranch absorbs
+it). Ranch Office → **Promo codes** → type the code (letters, digits, dashes), the charity
+and a use limit → **Add code**. Give the charity the link
+`thunderboltbeef.com/#/order?promo=CODE`, which fills the code in.
+
+- **Use limit** is the only guard: the same person can use a code more than once. An auction
+  prize should be 1 use. Uses are counted from the Orders sheet; a used-up code stops working.
+- **Switch a code off** (on/off chip) to stop it early. Codes are never deleted.
+- A code doesn't cover a $600 group deposit, and a friend already covered by one doesn't need it.
+- The code is in the Orders sheet's **Promo code** column and on the roster. Promo credits
+  aren't counted as deposits received, and the Stripe deposit check skips those orders.
+- **Forgot the code and paid the $300?** Refund the deposit in Stripe. The invoice still
+  credits the $300 (it's on file), but that order won't count toward the charity's uses.
+- Deploy order when Code.gs changes for this: paste + **New version** first, then push the site.
+
 ### Payment receipts and "ready for pickup" (as of 2026-10-09)
 
 **One-time setup (≈3 min), after pasting the new `Code.gs`:**
