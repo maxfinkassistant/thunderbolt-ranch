@@ -3,7 +3,7 @@
    browser skips CORS preflight — Apps Script web apps don't answer
    OPTIONS. Every call degrades gracefully when BACKEND_URL is unset. */
 
-import { BACKEND_URL } from "../data/config";
+import { BACKEND_URL, RANCH_CONTACT } from "../data/config";
 import type { Order, Steer, SeasonSettings } from "./store";
 import type { SeasonId, ShareId, GroupTarget } from "../data/config";
 
@@ -32,6 +32,15 @@ export interface GroupInfo {
 export async function fetchGroup(code: string): Promise<GroupInfo | null> {
   const r = await call<{ ok: boolean; group: GroupInfo | null }>(`${BACKEND_URL}?action=group&code=${encodeURIComponent(code)}`);
   return r.group;
+}
+
+/** What a customer page shows when a call fails. The backend's own
+    customer-facing messages ("that link isn't valid…", "pay your deposit
+    first…") come through; anything technical becomes a plain sorry. */
+export function customerError(err: unknown): string {
+  const m = err instanceof Error ? err.message : String(err ?? "");
+  if (/^(that|pay your deposit)\b/i.test(m)) return m.charAt(0).toUpperCase() + m.slice(1) + (/[.!?]$/.test(m) ? "" : ".");
+  return `Something went wrong on our end. Email us at ${RANCH_CONTACT.email} and we'll sort it out.`;
 }
 
 async function call<T>(url: string, init?: RequestInit): Promise<T> {

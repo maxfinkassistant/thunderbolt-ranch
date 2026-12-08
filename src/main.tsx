@@ -4,6 +4,7 @@ import { createBrowserRouter, createHashRouter, RouterProvider, ScrollRestoratio
 import Layout from "./components/Layout";
 import Landing from "./pages/Landing";
 import HowItWorks from "./pages/HowItWorks";
+import Pricing from "./pages/Pricing";
 import Order from "./pages/Order";
 import Track from "./pages/Track";
 import Customers from "./pages/Customers";
@@ -27,6 +28,7 @@ const routes = [
     children: [
       { path: "/", element: <Landing /> },
       { path: "/how-it-works", element: <HowItWorks /> },
+      { path: "/pricing", element: <Pricing /> },
       { path: "/order", element: <Order /> },
       { path: "/order/confirmed/:code", element: <Booked /> },
       { path: "/track", element: <Track /> },

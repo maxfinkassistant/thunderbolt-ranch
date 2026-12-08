@@ -149,10 +149,14 @@ export const SITE_URL = "https://thunderboltbeef.com";
    Choice or Prime typical grading; Ranch to Table.               */
 
 export const TAGLINE = "Ranch to Table";
+/* the home page intro: a serif statement (the last words in gold), then the story beneath.
+   The statement leads with where the beef comes from; the one-animal point sits beneath. */
+export const STORY_STATEMENT = "Born and raised on our Colorado ranch.";
+export const STORY_STATEMENT_TURN = "American beef, start to finish.";
 export const STORY =
-  "Most beef at the store is a blend of dozens of different animals. When you buy from Thunderbolt Ranch, your steaks, roasts, and ground beef all come from one Angus animal — pasture-raised right here in Colorado, then grain-finished for rich marbling and flavor. We maintain ownership from conception to harvest — no sale barns, no middlemen. Just our ranch, straight to your freezer.";
+  "Most beef at the store is a blend of dozens of animals. Ours isn't. Every cut comes from one Angus, and costs less than the same cut at the grocery store.";
 export const QUALITY =
-  "Typically grades Choice or Prime. Angus genetics, pasture-raised on our ranch and grain-finished on our Colorado pens, processed locally.";
+  "Typically one of the top two USDA grades, from Angus genetics.";
 
 /* ---------------- photography ----------------
    Royalty-free stand-ins (Unsplash hotlinks + a public-domain
@@ -408,11 +412,11 @@ export const ORGANS = [
   { id: "bones", label: "Bones", note: "Extra bones beyond the soup cut." },
 ];
 
-/* Fat for tallow is a special request — it is not a box on the CCMC form,
-   so it rides along on the special-requests page and the call to the butcher. */
+/* Fat for tallow is a special request — it is not a box on the CCMC form.
+   Ticking it notes it on the cut sheet; the customer calls the butcher to set it up. */
 export const TALLOW = {
   label: "Fat for tallow",
-  note: "Ask for the trimmed fat and render your own tallow — the best thing you'll ever fry a potato in. Not a box on the butcher's form, so we send it over as a special request.",
+  note: "Ask for the trimmed fat and render your own tallow — the best thing you'll ever fry a potato in. It isn't a box on the butcher's form: tick this so it's noted on your cut sheet, then call Colorado Custom after you order to set it up.",
 };
 
 /* ---------------- primal map (landing/how-it-works) ---------------- */
@@ -529,15 +533,18 @@ export interface SavingsRow {
 }
 
 export function savingsFor(share: ShareId): { rows: SavingsRow[]; totals: { lbs: number; yours: number; store: number; saved: number; storePerLb: number } } {
+  /* Rows show rounded pounds, but the money uses the exact split, and the
+     totals are the share's own take-home and price, so this comparison
+     quotes the same numbers as the share cards. */
   const frac = SHARES[share].frac;
   const rows = GROCERY_CUTS.map((cut) => {
-    const lbs = Math.round(cut.lbsWhole * frac);
-    const yours = lbs * takehomeRate(share);
-    const store = lbs * cut.retail;
-    return { cut, lbs, yours, store, saved: store - yours };
+    const exact = cut.lbsWhole * frac;
+    const yours = exact * takehomeRate(share);
+    const store = exact * cut.retail;
+    return { cut, lbs: Math.round(exact), yours, store, saved: store - yours };
   });
-  const lbs = rows.reduce((n, r) => n + r.lbs, 0);
-  const yours = rows.reduce((n, r) => n + r.yours, 0);
+  const lbs = SHARES[share].takehome;
+  const yours = SHARES[share].total;
   const store = rows.reduce((n, r) => n + r.store, 0);
   return { rows, totals: { lbs, yours, store, saved: store - yours, storePerLb: store / lbs } };
 }

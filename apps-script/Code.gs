@@ -901,7 +901,7 @@ function confirmCustomer_(o, summary, cost, depositLink, paid, receipt) {
   const first = (o.name || "").split(" ")[0];
   const share = shareLabel_(o.share).toLowerCase();
   const subject = receipt
-    ? "Deposit received — your Thunderbolt Ranch beef is reserved (" + o.code + ")"
+    ? "Deposit received, your Thunderbolt Ranch beef is reserved — " + o.code
     : "Your Thunderbolt Ranch beef is reserved — " + o.code;
   const receiptLine = receipt
     ? "Payment confirmation: " + money_(receipt.amount) + (receipt.method ? " · " + receipt.method : "") + " · " + whenText_(receipt.when) + "."
@@ -932,7 +932,7 @@ function confirmCustomer_(o, summary, cost, depositLink, paid, receipt) {
       : depositLink
         ? "PAY YOUR " + money_(DEPOSIT) + " DEPOSIT: " + depositLink
         : "We'll reach out shortly to collect your " + money_(DEPOSIT) + " deposit.",
-    "Your deposit holds your share and applies to your total. Estimated total " + money_(cost.total) + " — the exact balance is figured on your animal's actual hanging weight, and you'll be invoiced for it once it's weighed. Nothing is due at pickup.",
+    (o.depositKind === "covered" ? "Estimated total " : "Your deposit holds your share and applies to your total. Estimated total ") + money_(cost.total) + " — the exact balance is figured on your animal's actual hanging weight, and you'll be invoiced for it once it's weighed. Nothing is due at pickup.",
     "",
     "WHAT HAPPENS NEXT",
   ].concat(steps.map(s => s[0] + " — " + s[1])).concat([
@@ -941,7 +941,7 @@ function confirmCustomer_(o, summary, cost, depositLink, paid, receipt) {
     summary,
     "",
     "SPLIT A STEER WITH FRIENDS — everyone pays less",
-    "Your code: " + o.code + ". One friend who orders with it gets you both the half-steer rate ($" + SHARE_RATES.half.toFixed(2) + "/lb); three gets everyone the whole-steer rate ($" + SHARE_RATES.whole.toFixed(2) + "/lb).",
+    "Your code: " + o.code + ". Bring 1 friend and you both pay the half rate ($" + SHARE_RATES.half.toFixed(2) + "/lb). Bring 3 and it's the whole rate ($" + SHARE_RATES.whole.toFixed(2) + "/lb).",
     "Send them this link and your code is filled in: " + SITE_URL + "/#/order?ref=" + o.code,
     "",
     "Track your order any time: " + trackUrl,
@@ -963,7 +963,7 @@ function confirmCustomer_(o, summary, cost, depositLink, paid, receipt) {
       : depositLink
         ? '<div style="font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#c8a85a">One step to hold your share</div><div style="margin:10px 0 8px">' + btn(depositLink, 'Pay your ' + money_(DEPOSIT) + ' deposit', '#b08d45') + '</div>'
         : '<div style="font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#c8a85a">Deposit</div><p style="margin:8px 0">We\'ll reach out shortly to collect your ' + money_(DEPOSIT) + ' deposit.</p>',
-    '<p style="font-size:13px;color:#cfc6b8;margin:6px 0 0">Your deposit applies to your total. Estimated total ' + money_(cost.total) + ' — the exact balance is figured on your animal\'s actual hanging weight. You\'ll be invoiced for it once it\'s weighed, with a link to pay by bank (no fee) or card. <b style="color:#f3eee6">Nothing is due at pickup.</b></p>',
+    '<p style="font-size:13px;color:#cfc6b8;margin:6px 0 0">' + (o.depositKind === "covered" ? '' : 'Your deposit applies to your total. ') + 'Estimated total ' + money_(cost.total) + ' — the exact balance is figured on your animal\'s actual hanging weight. You\'ll be invoiced for it once it\'s weighed, with a link to pay by bank (no fee) or card. <b style="color:#f3eee6">Nothing is due at pickup.</b></p>',
     '</div>',
     '<div style="font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7a6333;margin-bottom:8px">What happens next</div>',
     '<table style="border-collapse:collapse;width:100%;font-family:Helvetica,Arial,sans-serif;font-size:14px">',
@@ -975,7 +975,7 @@ function confirmCustomer_(o, summary, cost, depositLink, paid, receipt) {
     '<pre style="font-family:Menlo,Consolas,monospace;font-size:12.5px;line-height:1.6;background:#f7f3ea;border:1px solid #e6e0d4;border-radius:4px;padding:14px;white-space:pre-wrap;margin:0">' + esc_(summary) + '</pre>',
     '<div style="margin:22px 0;padding:16px 18px;background:#f3ecd8;border-left:4px solid #b08d45;font-family:Helvetica,Arial,sans-serif">'
     + '<div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7a6333">Split a steer with friends — everyone pays less</div>'
-    + '<p style="margin:6px 0 0;font-size:14px">Your code is <b style="font-family:monospace;font-size:15px">' + esc_(o.code) + '</b>. One friend who orders with it gets you both the half-steer rate ($' + SHARE_RATES.half.toFixed(2) + '/lb); three gets everyone the whole-steer rate ($' + SHARE_RATES.whole.toFixed(2) + '/lb).</p>'
+    + '<p style="margin:6px 0 0;font-size:14px">Your code is <b style="font-family:monospace;font-size:15px">' + esc_(o.code) + '</b>. Bring 1 friend and you both pay the half rate ($' + SHARE_RATES.half.toFixed(2) + '/lb). Bring 3 and it\'s the whole rate ($' + SHARE_RATES.whole.toFixed(2) + '/lb).</p>'
     + '<p style="margin:8px 0 0;font-size:13px"><a href="' + SITE_URL + '/#/order?ref=' + esc_(o.code) + '" style="color:#7a3b22">Send friends this link</a> and your code is filled in for them.</p></div>',
     '<p style="margin:22px 0 0;font-family:Helvetica,Arial,sans-serif;font-size:14px">' + btn(trackUrl, 'Track your order', '#7a3b22') + '</p>',
     '<p style="font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#555">Questions? Just reply to this email.</p>',
@@ -1512,7 +1512,7 @@ function clearingNotice_(o, receipt, row) {
   const signUrl = row[19] && !row[20] ? SITE_URL + "/#/confirm/" + o.code + "?t=" + row[19] : "";
   const got = "We've received your bank payment of " + money_(receipt.amount) + (receipt.method ? " (" + receipt.method + ")" : "")
     + " for order " + o.code + ". There's nothing more to pay.";
-  const wait = "Bank (ACH) payments take about four business days to clear. When it does, we'll send your paid-in-full receipt with your final invoice attached.";
+  const wait = "A bank (ACH) payment takes about four business days to clear. When it does, we'll send your paid-in-full receipt with your final invoice attached.";
   const text = ["Hi " + first + ",", "", got, "", wait, ""]
     .concat(signUrl ? ["One more step while you wait: sign off on your cut sheet so it can go to the butcher — " + signUrl, ""] : [])
     .concat(["Questions? Just reply.", "", "— Thunderbolt Ranch · Ranch to Table"]);
@@ -1529,7 +1529,7 @@ function clearingNotice_(o, receipt, row) {
     '<p style="color:#888;font-size:13px">— Thunderbolt Ranch · Ranch to Table</p></div>',
   ].join("");
   MailApp.sendEmail({
-    to: o.email, subject: "Bank payment received — order " + o.code + " (clearing)",
+    to: o.email, subject: "Bank payment received, clearing — " + o.code,
     body: text.join("\n"), htmlBody: html, name: "Thunderbolt Ranch", replyTo: RANCH_INBOX,
   });
 }
@@ -1562,7 +1562,7 @@ function balanceReceipt_(o, steer, price, receipt, row) {
     '<p style="font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#555">Your paid invoice is attached. Questions? Just reply to this email.</p>',
     '<p style="color:#888;font-size:13px">— Thunderbolt Ranch · Ranch to Table</p></div>',
   ]).join("");
-  const msg = { to: o.email, subject: "Payment received — order " + o.code + " is paid in full", body: text.filter(x => x !== null).join("\n"), htmlBody: html, name: "Thunderbolt Ranch", replyTo: RANCH_INBOX };
+  const msg = { to: o.email, subject: "Payment received, paid in full — " + o.code, body: text.filter(x => x !== null).join("\n"), htmlBody: html, name: "Thunderbolt Ranch", replyTo: RANCH_INBOX };
   if (price && steer) msg.attachments = [invoiceConfirmationPdf_(o, steer, price, row)];
   MailApp.sendEmail(msg);
 }
@@ -1681,7 +1681,7 @@ function invoiceCustomer_(o, steer, price, opts) {
     "2. PAY YOUR BALANCE of " + money_(price.balance) + ":",
     payText,
     "3. SIGN OFF — once you've paid and the sheet is right, confirm here: " + opts.confirmUrl,
-    "   That sends your signed cut sheet to the butcher. (Bank payments take a few business days to clear — your sheet goes over once it does.)",
+    "   That sends your signed cut sheet to the butcher. (A bank payment takes about four business days to clear — your sheet goes over once it does.)",
     "",
     "QUESTIONS ABOUT CUTS?  Colorado Custom Meat Co — " + BUTCHER_PHONE,
     "Questions about your order or the bill: reply to this email.",
@@ -1700,13 +1700,14 @@ function invoiceCustomer_(o, steer, price, opts) {
   const btn = (url, label, bg) => '<a href="' + url + '" style="display:inline-block;padding:13px 22px;background:' + bg + ';color:#fff;text-decoration:none;border-radius:4px;font-weight:600;font-family:Helvetica,Arial,sans-serif">' + label + '</a>';
   const html = [
     '<div style="font-family:Georgia,serif;color:#2b2521;max-width:620px;margin:0 auto;line-height:1.55">',
-    '<p>Hi ' + esc_(first) + ',</p>',
+    '<div style="font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7a3b22">Thunderbolt Ranch · Invoice</div>',
+    '<h1 style="font-weight:400;font-size:26px;margin:6px 0 14px">Your invoice is ready, ' + esc_(first) + '.</h1>',
     '<p>Your ' + esc_(shareLabel_(o.share).toLowerCase()) + ' beef is cut and weighed. Three things, in order:</p>',
     '<ol style="padding-left:20px">',
     '<li style="margin-bottom:14px"><b>Review your cut sheet</b> — it\'s attached. Reply to this email with any changes <i>before</i> you sign.</li>',
     '<li style="margin-bottom:14px"><b>Pay your balance of ' + money_(price.balance) + '.</b><br>' +
       '<div style="margin:10px 0">'
-        + (opts.achUrl ? btn(opts.achUrl, 'Pay ' + money_(price.balance) + ' by bank — no fee', '#7a3b22') + '<div style="font-size:12px;color:#666;margin:6px 0 12px">Bank (ACH) takes a few business days to clear.</div>' : '')
+        + (opts.achUrl ? btn(opts.achUrl, 'Pay ' + money_(price.balance) + ' by bank — no fee', '#7a3b22') + '<div style="font-size:12px;color:#666;margin:6px 0 12px">Bank (ACH) takes about four business days to clear.</div>' : '')
         + (opts.cardUrl ? btn(opts.cardUrl, 'Pay ' + money_(cardAmt) + ' by card', '#5a5047') + '<div style="font-size:12px;color:#666;margin-top:6px">Includes a ' + feePct + ' card fee (' + money_(cardAmt - price.balance) + ').</div>' : '')
         + '</div></li>',
     '<li><b>Sign off.</b> Once you\'ve paid and the sheet is right:<br><div style="margin:10px 0">' + btn(opts.confirmUrl, 'Everything looks good & I\'ve paid', '#2b2521') + '</div><span style="font-size:13px;color:#666">That sends your signed cut sheet to the butcher.</span></li>',
@@ -1856,13 +1857,13 @@ function inviteEmail_(order, name, to) {
     first + " is ordering beef from Thunderbolt Ranch — one Colorado Angus, pasture-raised, grain-finished, cut however you want it — and wants to split a steer with you.",
     "",
     "Order with " + first + "'s code and everyone in the group pays less per pound:",
-    "   1 friend  → the half-steer rate,  $" + SHARE_RATES.half.toFixed(2) + "/lb",
-    "   3 friends → the whole-steer rate, $" + SHARE_RATES.whole.toFixed(2) + "/lb",
+    "   +1 friend  → the half rate, $" + SHARE_RATES.half.toFixed(2) + "/lb",
+    "   +3 friends → the whole rate, $" + SHARE_RATES.whole.toFixed(2) + "/lb",
     "",
     "Order here (the code is filled in for you): " + link,
     "Code: " + order.code,
     "",
-    "You get your own cut sheet — your beef, your way. " + (covered ? first + "'s group deposit covers you — nothing to pay up front." : "$" + DEPOSIT + " deposit holds your share."),
+    "You get your own cut sheet — your beef, your way. " + (covered ? first + "'s group deposit covers you — nothing to pay up front." : "A $" + DEPOSIT + " deposit holds your share."),
     "The group is filling " + filling + ".",
     "",
     "— Thunderbolt Ranch · Ranch to Table · thunderboltbeef.com",
@@ -1874,8 +1875,8 @@ function inviteEmail_(order, name, to) {
     + '<p>' + hi + '</p>'
     + '<p>' + esc_(first) + ' is ordering beef from Thunderbolt Ranch — one Colorado Angus, pasture-raised and grain-finished, cut however you want it — and the more of a steer a group fills, the less everyone pays per pound.</p>'
     + '<table style="border-collapse:collapse;font-family:Helvetica,Arial,sans-serif;font-size:14px;margin:12px 0">'
-    + '<tr><td style="padding:6px 14px 6px 0;color:#7a3b22;font-family:monospace;font-size:12px">1 FRIEND</td><td>everyone pays the half-steer rate, $' + SHARE_RATES.half.toFixed(2) + '/lb</td></tr>'
-    + '<tr><td style="padding:6px 14px 6px 0;color:#7a3b22;font-family:monospace;font-size:12px">3 FRIENDS</td><td>everyone pays the whole-steer rate, $' + SHARE_RATES.whole.toFixed(2) + '/lb</td></tr>'
+    + '<tr><td style="padding:6px 14px 6px 0;color:#7a3b22;font-family:monospace;font-size:12px">+1 FRIEND</td><td>you both pay the half rate, $' + SHARE_RATES.half.toFixed(2) + '/lb</td></tr>'
+    + '<tr><td style="padding:6px 14px 6px 0;color:#7a3b22;font-family:monospace;font-size:12px">+3 FRIENDS</td><td>all four pay the whole rate, $' + SHARE_RATES.whole.toFixed(2) + '/lb</td></tr>'
     + '</table>'
     + '<p style="margin:18px 0">' + btn(link, "Order with " + esc_(first) + "'s code", '#7a3b22') + '</p>'
     + '<p style="font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#555">The code <b style="font-family:monospace">' + esc_(order.code) + '</b> is filled in for you. The group is filling ' + filling + '. You get your own cut sheet — your beef, your way. ' + (covered ? esc_(first) + '\'s group deposit covers you — nothing to pay up front.' : 'A $' + DEPOSIT + ' deposit holds your share.') + '</p>'

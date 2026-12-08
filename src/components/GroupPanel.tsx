@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import { SHARES, SHARE_RATES, SITE_URL, GROUP_DEPOSIT, tierFor, groupTier, targetQuarters, money2, type ShareId, type GroupTarget } from "../data/config";
-import { backendConfigured, sendInvites, type Invite, type InviteResult } from "../lib/api";
+import { backendConfigured, sendInvites, customerError, type Invite, type InviteResult } from "../lib/api";
 import type { GroupMember } from "../lib/store";
 
 const blankRow = (): Invite => ({ name: "", email: "", phone: "" });
@@ -34,7 +34,7 @@ export default function GroupPanel({ code, share, frac, target, members, deposit
       const r = await sendInvites(code, email ?? "", filled);
       setSent(r.results); setSmsOn(r.smsConfigured);
       setRows([blankRow(), blankRow()]);
-    } catch (ex) { setErr((ex as Error).message); }
+    } catch (ex) { setErr(customerError(ex)); }
     finally { setSending(false); }
   };
   const link = `${SITE_URL}/#/order?ref=${code}`;

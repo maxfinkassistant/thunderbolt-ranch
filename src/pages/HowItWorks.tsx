@@ -1,12 +1,17 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import SteerMap from "../components/SteerMap";
+import SplitSteerBand from "../components/SplitSteerBand";
 import {
-  SHARES, DEPOSIT, HANGING_RATE, TAKEHOME_RATE_EST,
+  SHARES, DEPOSIT,
   SEASONS, CURRENT_SEASON, NEXT_SEASON, STORAGE_NOTE,
   PROCESSOR, PAYABLE_TO, RANCH_CONTACT,
-  PRIMALS, savingsFor, money, money2, type ShareId,
+  PRIMALS, ASSET,
+  savingsFor, money, type ShareId,
 } from "../data/config";
+
+/* How It Works is about the process. Prices, ordering with friends and the
+   King Soopers comparison live on the Pricing page; the links below lead there. */
 
 const SEASON = SEASONS[CURRENT_SEASON];
 const NEXT = SEASONS[NEXT_SEASON];
@@ -15,32 +20,37 @@ const STEPS = [
   {
     when: "Today",
     t: "Reserve your share",
-    b: `Pick a quarter, half, or whole. A ${money(DEPOSIT)} deposit holds your beef — same deposit for every size, and it applies to your total. We harvest a set number of steers each season; once this ${SEASON.name}'s are reserved, new orders are placed in our ${NEXT.name} harvest (pickup ${NEXT.pickupText}).`,
+    b: `Pick a quarter, half, or whole. A ${money(DEPOSIT)} deposit holds it, whatever the size, and counts toward your total. Once this ${SEASON.name}'s steers are spoken for, new orders go to our ${NEXT.name} harvest (pickup ${NEXT.pickupText}).`,
   },
   {
-    when: "Before harvest",
+    when: "Today",
     t: "Build your cut sheet",
-    b: "A guided walk-through asks one question at a time — steak thickness, roast sizes, ground beef ratio — with plain-English explanations of every cut. We fill out the butcher's official cutting form from your answers. Your beef, your way.",
+    b: "A guided walk-through asks one question at a time, from steak thickness to ground beef packages, and explains every cut in plain English. We fill out the butcher's form from your answers. You can change it until you sign it.",
   },
   {
     when: `This ${SEASON.name}`,
     t: "Harvest",
-    b: `Your animal is processed at ${PROCESSOR.name} in Kersey — a Colorado butcher, twenty minutes up the road from the ranch.`,
+    b: `Your animal is processed at ${PROCESSOR.name} in Kersey — a Colorado butcher, twenty minutes up the road from the ranch. Then we match your order to your animal's tag number.`,
   },
   {
     when: "14 days",
     t: "The 14-day hang",
-    b: "Your beef dry-ages for two weeks — the old-fashioned tenderizing step most store beef never gets. Then it's cut to your sheet, vacuum-sealed, and labeled.",
+    b: "Your beef dry-ages for two weeks — the old-fashioned tenderizing step most store beef never gets. Then it's weighed.",
   },
   {
     when: "After the hang",
-    t: "Your invoice",
-    b: "Once your animal is weighed you get an email with your filled-out cut sheet and your exact balance. Review it, pay by bank (no fee) or card from the link, and sign off — that sends your cut sheet to the butcher.",
+    t: "Review, sign, and pay",
+    b: "We email you your cut sheet to look over one last time, with your exact balance based on your beef's hanging weight. Make any last changes, sign it, and pay by bank (no fee) or card from the link. Once you sign, your cut sheet is locked and goes to the butcher.",
+  },
+  {
+    when: "After you sign",
+    t: "Cut and wrapped",
+    b: `${PROCESSOR.name} cuts your beef to your signed sheet, then vacuum-seals and labels every package.`,
   },
   {
     when: SEASON.pickup,
     t: "Pick up in Kersey",
-    b: `Collect your beef at Colorado Custom — frozen, vacuum-sealed, boxed and ready to load. Your balance was invoiced and paid before this, figured on your animal's actual hanging weight, so the number is real, not an estimate. ${STORAGE_NOTE}`,
+    b: `Collect your beef at Colorado Custom, frozen and boxed. ${STORAGE_NOTE}`,
   },
 ];
 
@@ -61,19 +71,29 @@ export default function HowItWorks() {
       {/* intro */}
       <section className="page section" style={{ paddingBottom: "var(--space-xl)" }}>
         <div className="wide">
-          <div className="tag" style={{ color: "var(--rust)", marginBottom: "var(--space-md)" }}>How it works</div>
+          <div className="script" style={{ marginBottom: "var(--space-sm)" }}>How it works</div>
           <h1 className="d" style={{ fontSize: "clamp(2.2rem,5vw,3.6rem)", maxWidth: "20ch" }}>
             Get to know your beef. From ranch to table.
           </h1>
           <p className="lede" style={{ marginTop: "var(--space-lg)" }}>
-            One Angus animal, raised in Colorado and cut exactly the way you ask —
-            from {money2(HANGING_RATE)}/lb hanging weight, about {money2(TAKEHOME_RATE_EST)}/lb
-            in your freezer. Here's the whole process, start to finish.
+            One Angus, raised in Colorado and cut exactly the way you ask.
+            Here's the whole process, start to finish.
           </p>
+          <Link className="why-head-link pricing-link" to="/pricing">See pricing →</Link>
         </div>
       </section>
 
-      {/* the 5 steps */}
+      {/* wide photo: Elizabeth Santo Photography, 2V3A1118 */}
+      <section className="photo-wide">
+        <img
+          src={ASSET("photos/riders-on-the-horizon.jpg")}
+          alt="Two riders and a handful of black cattle on the open prairie, under a long band of evening light."
+        />
+      </section>
+
+      {/* the steps, in Josh's order (Dec 2026): order and cut sheet, harvest and tag number,
+          the hang and weigh, review / sign / pay (signing locks the sheet and sends it to the
+          butcher), cut and wrap, pickup */}
       <section className="page section section-tint">
         <div className="wide" style={{ maxWidth: 780 }}>
           <div style={{ display: "grid", gap: 0 }}>
@@ -95,54 +115,16 @@ export default function HowItWorks() {
           </div>
           <div className="hero-actions" style={{ marginTop: 0 }}>
             <Link to="/order" className="btn btn-solid btn-big">Order beef</Link>
+            <Link to="/pricing" className="btn btn-ghost btn-big">See pricing</Link>
           </div>
         </div>
       </section>
 
-      {/* why this beats the grocery store */}
-      <section className="page section">
+      {/* ordering with friends, highlighted right after the steps: the same band as on
+          the home page and Pricing, with the gold edge and an order button */}
+      <section className="page friends-band">
         <div className="wide">
-          <div className="section-head">
-            <h2 className="d">Why this beats the grocery store</h2>
-            <p>Three reasons, and none of them require a spreadsheet.</p>
-          </div>
-          <div className="threes">
-            <div className="three">
-              <div className="num">01 · THE MONEY</div>
-              <h3 className="d">About {money(savingsFor("half").totals.saved)} back on a half</h3>
-              <p>
-                Roughly {money(savingsFor("quarter").totals.saved)} on a quarter
-                and {money(savingsFor("whole").totals.saved)} on a whole, measured against what the
-                same cuts cost on the shelf. One price per share — from {money2(TAKEHOME_RATE_EST)}/lb take-home —
-                covers ribeyes and burger alike, with cutting and wrapping included rather than
-                billed on at the end.
-              </p>
-            </div>
-            <div className="three">
-              <div className="num">02 · THE QUALITY</div>
-              <h3 className="d">One animal, dry-aged 14 days</h3>
-              <p>
-                Angus genetics, pasture-raised and grain-finished for marbling, typically grading
-                Choice or Prime. Store ground beef is a blend of dozens of animals; yours is one.
-                And it hangs two full weeks before it's cut — the tenderizing step supermarket
-                beef almost never gets.
-              </p>
-            </div>
-            <div className="three">
-              <div className="num">03 · THE SOURCE</div>
-              <h3 className="d">American beef, and you know the ranch</h3>
-              <p>
-                Born, raised, and harvested in Colorado, processed by a Colorado butcher twenty
-                minutes up the road. We keep ownership from conception to harvest — no sale
-                barns, no middlemen, no imported trim blended in. You can call Josh and ask
-                about your animal.
-              </p>
-            </div>
-          </div>
-          <div className="hero-actions">
-            <Link to="/order" className="btn btn-solid">Reserve a share</Link>
-            <Link to="/track/TR-SAMPLE1" className="btn btn-ghost">See a finished cut sheet</Link>
-          </div>
+          <SplitSteerBand orderButton />
         </div>
       </section>
 
@@ -152,8 +134,7 @@ export default function HowItWorks() {
           <div className="section-head">
             <h2 className="d">What comes out of one animal</h2>
             <p>
-              Nine sections, nine decisions on your cut sheet. Tap the steer or a card to see
-              what each one turns into — and switch the size to see your share.
+              Tap a section of the steer to see what it turns into.
             </p>
           </div>
           <div className="primal-grid">
@@ -198,29 +179,88 @@ export default function HowItWorks() {
         </div>
       </section>
 
-      {/* logistics */}
+      {/* photo strip, between the cut map and the pricing band so the photos are spread
+          down the page: Elizabeth Santo Photography, 2V3A1257 / 2V3A1046 / 2V3A1187 */}
+      <section className="photo-strip" aria-label="Photos from the ranch">
+        <img
+          src={ASSET("photos/gray-horse.jpg")}
+          alt="Close-up of a gray ranch horse in a leather bridle, with the prairie behind."
+          loading="lazy"
+        />
+        <img
+          src={ASSET("photos/rancher-at-the-gate.jpg")}
+          alt="A rancher in a black hat and boots leans on a green pasture gate, looking out over the grass."
+          loading="lazy"
+        />
+        <img
+          src={ASSET("photos/riders-on-the-hill.jpg")}
+          alt="Two riders, one on a gray horse, work a few cattle along a hilltop under a dark sky."
+          loading="lazy"
+        />
+      </section>
+
+      {/* pricing lives on its own page now: a short band with no numbers leads there */}
       <section className="page section">
-        <div className="wide dark-panel">
+        <div className="wide pricing-teaser">
           <div>
-            <span className="tag">Sizes &amp; freezer space</span>
+            <span className="script">Pricing</span>
+            <h2 className="d">What it costs, and what you take home</h2>
             <p>
-              Quarter: ~{SHARES.quarter.takehome} lb ({SHARES.quarter.freezer}) ·
-              Half: ~{SHARES.half.takehome} lb ({SHARES.half.freezer}) ·
-              Whole: ~{SHARES.whole.takehome} lb ({SHARES.whole.freezer}).
+              What each size costs, how much beef you take home, and how friends lower the rate.
             </p>
-            <p className="dim">{money(DEPOSIT)} deposit for any size, applied to your total.</p>
           </div>
-          <div>
-            <span className="tag">Pickup &amp; payment</span>
-            <p>{PROCESSOR.name}, {PROCESSOR.address}. Deposit and balance paid to {PAYABLE_TO}.</p>
-            <p className="dim">Pickup only, {SEASON.pickupText}. {STORAGE_NOTE}</p>
+          <Link to="/pricing" className="btn btn-solid btn-big">See pricing</Link>
+        </div>
+      </section>
+
+      {/* why this beats the grocery store */}
+      <section className="page section">
+        <div className="wide">
+          <div className="section-head">
+            <h2 className="d">Why this beats the grocery store</h2>
           </div>
-          <div>
-            <span className="tag">Questions?</span>
-            <p>Email us — <a href={`mailto:${RANCH_CONTACT.email}`}>{RANCH_CONTACT.email}</a>.</p>
-            <p className="dim">Happy to talk cuts, freezer space, or which size fits your family.</p>
+          <div className="threes threes-center">
+            <div className="three">
+              <div className="num">01 · THE MONEY</div>
+              <h3 className="d">About {money(savingsFor("half").totals.saved)} back on a half</h3>
+              <p>
+                Roughly {money(savingsFor("quarter").totals.saved)} on a quarter
+                and {money(savingsFor("whole").totals.saved)} on a whole, against the same cuts on
+                the shelf. One price covers ribeyes and burger alike.
+              </p>
+              <Link className="why-head-link pricing-link" to="/pricing#cut-by-cut">See the cut-by-cut comparison →</Link>
+            </div>
+            <div className="three">
+              <div className="num">02 · THE QUALITY</div>
+              <h3 className="d">One animal, dry-aged 14 days</h3>
+              <p>
+                Angus, typically Choice or Prime. Store ground beef is a blend of dozens of
+                animals; yours is one. And it hangs two full weeks before it's cut.
+              </p>
+            </div>
+            <div className="three">
+              <div className="num">03 · THE SOURCE</div>
+              <h3 className="d">American beef, and you know the ranch</h3>
+              <p>
+                Born, raised, and processed in Colorado. We own every animal from conception to
+                harvest: no sale barns, no middlemen.
+              </p>
+            </div>
+          </div>
+          <div className="hero-actions">
+            <Link to="/order" className="btn btn-solid">Reserve a share</Link>
+            <Link to="/track/TR-SAMPLE1" className="btn btn-ghost">See a finished cut sheet</Link>
           </div>
         </div>
+      </section>
+
+      {/* wide photo before "Where it all happens": Elizabeth Santo Photography, 2V3A1261 (cropped) */}
+      <section className="photo-wide photo-wide-trailer">
+        <img
+          src={ASSET("photos/trailer-and-gray-horse.jpg")}
+          alt="At dusk, a woman and a rancher in a black hat walk beside a lit livestock trailer, next to a saddled gray horse on the open prairie."
+          loading="lazy"
+        />
       </section>
 
       {/* where it all happens */}
@@ -229,8 +269,8 @@ export default function HowItWorks() {
           <div className="section-head">
             <h2 className="d">Where it all happens</h2>
             <p>
-              Ranch, butcher, and your freezer — all along the Front Range. Pickup is at
-              Colorado Custom in Kersey, about an hour up the road from the Denver area.
+              Ranch, butcher, and your freezer, all on the Front Range. Pickup is in Kersey,
+              about an hour north of Denver.
             </p>
           </div>
           <ol className="co-legend">
@@ -245,11 +285,32 @@ export default function HowItWorks() {
               <span className="co-legend-num">2</span>
               <div>
                 <b>You drive up.</b> When your beef is ready, head to {PROCESSOR.address}.
-                Frozen, vacuum-sealed, labeled, and loaded. Colorado Custom's number
+                Colorado Custom's number
                 is <a href={`tel:${PROCESSOR.phone}`}>{PROCESSOR.phone}</a>.
               </div>
             </li>
           </ol>
+        </div>
+      </section>
+
+      {/* logistics */}
+      <section className="page section">
+        <div className="wide">
+        <div className="section-head">
+          <h2 className="d">Helpful info</h2>
+        </div>
+        <div className="dark-panel">
+          <div>
+            <span className="tag">Pickup &amp; payment</span>
+            <p>{PROCESSOR.name}, {PROCESSOR.address}. Deposit and balance paid to {PAYABLE_TO}.</p>
+            <p className="dim">Pickup only, {SEASON.pickupText}. {STORAGE_NOTE}</p>
+          </div>
+          <div>
+            <span className="tag">Questions?</span>
+            <p>Email us — <a href={`mailto:${RANCH_CONTACT.email}`}>{RANCH_CONTACT.email}</a>.</p>
+            <p className="dim">Happy to talk cuts, freezer space, or which size fits your family.</p>
+          </div>
+        </div>
         </div>
       </section>
 

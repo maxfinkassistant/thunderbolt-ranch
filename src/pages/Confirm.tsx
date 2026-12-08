@@ -10,7 +10,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { SHARES, DEPOSIT, PROCESSOR, RANCH_CONTACT, PAYABLE_TO, PATTY_RATE, seasonOf, money, money2 } from "../data/config";
 import { boxSummary, finalPrice, depositCredit, rateNote } from "../lib/estimate";
 import { buildSignedCutSheet, bytesToBase64 } from "../lib/cutsheetPdf";
-import { backendConfigured, fetchConfirm, submitConfirm, type ConfirmView } from "../lib/api";
+import { backendConfigured, fetchConfirm, submitConfirm, customerError, type ConfirmView } from "../lib/api";
 import type { Steer } from "../lib/store";
 
 export default function Confirm() {
@@ -29,7 +29,7 @@ export default function Confirm() {
     if (!token) { setError("This link is missing its key — open it from your invoice email."); return; }
     fetchConfirm(code, token)
       .then(setView)
-      .catch((e) => setError((e as Error).message));
+      .catch((e) => setError(customerError(e)));
   }, [code, token]);
 
   if (error === "demo") {
@@ -68,7 +68,7 @@ export default function Confirm() {
       setDone({ paid: r.paid, pending: r.pending, sentToButcher: r.sentToButcher });
       window.scrollTo({ top: 0 });
     } catch (err) {
-      setError((err as Error).message);
+      setError(customerError(err));
     } finally {
       setBusy(false);
     }

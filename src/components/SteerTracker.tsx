@@ -6,19 +6,29 @@ import { SEASONS, CURRENT_SEASON, NEXT_SEASON } from "../data/config";
 import { useAvailability, seasonFull, steerCount } from "../lib/availability";
 import SteerCount from "./SteerCount";
 
-/* A deep-chested steer in profile, drawn with straight edges and
-   horns swept up like the emblem. Facing left; 100 × 62 box. */
-const BODY = "M " + [
-  "4,4", "8,9", "16,13", "21,13", "27,9", "33,3", "30,10", "24,15",          // horns
-  "27,19", "32,15", "50,16", "86,15", "94,21", "95,31", "91,41",            // neck, back, rump
-  "93,60", "87,60", "85,48", "81,60", "75,60", "75,45",                     // hind legs
-  "60,48", "42,46",                                                         // belly
-  "42,60", "36,60", "35,49", "33,60", "27,60", "26,45",                     // front legs
-  "21,43", "18,37", "13,35", "6,36", "1,32", "2,25", "9,18", "13,16", "7,11", // dewlap, muzzle, face
-].join(" L ") + " Z";
-const TAIL = "M 93 22 L 97 34 L 95 48";
-const TUFT = "M 93 46 L 97 46 L 95 54 Z";
-const BOX = { x: -1, y: -1, w: 101, h: 63 };
+/* A steer in profile, drawn as one soft outline (Elizabeth's round 1
+   design): straight back, head up with an ear, two legs at each end and
+   a hanging tail. Facing right; drawn in a 100 × 60 box. */
+const BODY = [
+  "M 20 15.6",
+  "C 34 14.6, 52 16, 68 15",                        // back
+  "C 72 14.5, 76 12, 79 10",                        // withers up to the poll
+  "C 80 8, 81.5 7, 83 8",                           // ear
+  "C 84 9, 85 10, 86 10.5",
+  "C 90 12, 94 17, 96.5 21.5",                      // face
+  "C 97.5 23.5, 96.5 26, 94 26",                    // muzzle
+  "C 91 26, 88 25.5, 85.5 24.5",                    // jaw
+  "C 82 27, 78.5 31, 76 36",                        // throat and dewlap
+  "L 74.5 57 L 70.5 57 L 70 47 L 68.5 47 L 68 57 L 64 57 L 64 41", // front legs
+  "C 55 43, 45 43, 37 41",                          // belly
+  "L 36 57 L 32 57 L 31.5 48 L 30 48 L 29.5 57 L 25.5 57", // hind legs
+  "C 25 52, 23.5 47, 21.5 43",                      // hock
+  "C 17.5 37, 14 27, 15 21",                        // thigh
+  "C 15.6 18, 17.4 16.2, 20 15.6 Z",                // rounded rump
+].join(" ");
+const TAIL = "M 15.4 20 C 11.5 26, 11 35, 12.5 46";
+const TUFT = "M 11 45 Q 12.6 52 14.2 45 Z";
+const BOX = { x: 9, y: 5, w: 90, h: 54 };
 
 function SteerIcon({ fill }: { fill: number }) {
   const clip = useId();
@@ -52,7 +62,9 @@ function herdColumns(n: number): number {
     : Math.ceil(target);
 }
 
-export default function SteerTracker({ compact = false }: { compact?: boolean }) {
+/* `columns` lets a page lay the herd out in a different number of columns
+   (the home page uses one long, small row); without it nothing changes. */
+export default function SteerTracker({ compact = false, columns }: { compact?: boolean; columns?: number }) {
   const a = useAvailability();
   const season = SEASONS[CURRENT_SEASON];
   const next = SEASONS[NEXT_SEASON];
@@ -66,7 +78,7 @@ export default function SteerTracker({ compact = false }: { compact?: boolean })
     : full
       ? <>All {capacity} {season.name} steers are reserved</>
       : reserved === 0
-        ? <>{capacity} steers this {season.name} — be the first</>
+        ? <>{capacity} steers this {season.name}. Claim yours.</>
         : <><b><SteerCount n={reserved} /></b> of {capacity} steers already reserved</>;
 
   return (
@@ -77,7 +89,7 @@ export default function SteerTracker({ compact = false }: { compact?: boolean })
         className="tracker-herd"
         role="img"
         aria-label={a.known ? `${count} of ${capacity} steers reserved` : `${capacity} steers this season`}
-        style={{ gridTemplateColumns: `repeat(${herdColumns(capacity)}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `repeat(${columns ?? herdColumns(capacity)}, minmax(0, 1fr))` }}
       >
         {Array.from({ length: capacity }, (_, i) => (
           <SteerIcon key={i} fill={a.known ? Math.max(0, Math.min(1, reserved - i)) : 0} />
