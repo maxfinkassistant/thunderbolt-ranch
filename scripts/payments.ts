@@ -13,6 +13,9 @@ type Grid = any[][];
 function makeSheet(name: string, grid: Grid) {
   const sh: any = {
     name, grid,
+    maxCols: 0,           // 0 = no limit; set it to act like a real sheet that's only so wide
+    getMaxColumns: () => sh.maxCols || 1000,
+    insertColumnsAfter: (_after: number, n: number) => { if (sh.maxCols) sh.maxCols += n; },
     getLastRow: () => grid.length,
     getLastColumn: () => Math.max(...grid.map((r) => r.length)),
     appendRow: (r: any[]) => { grid.push([...r]); },
@@ -21,6 +24,7 @@ function makeSheet(name: string, grid: Grid) {
     getRange: (a: any, b?: number, c = 1, d = 1) => {
       if (typeof a === "string") return { setNumberFormat: () => ({}), setFontWeight: () => ({}) };
       const r0 = a - 1, c0 = (b as number) - 1;
+      if (sh.maxCols && c0 + d > sh.maxCols) throw new Error("The coordinates of the range are outside the dimensions of the sheet.");
       const rng: any = {
         getValues: () => Array.from({ length: c }, (_, i) => Array.from({ length: d }, (_, j) => grid[r0 + i]?.[c0 + j] ?? "")),
         getValue: () => grid[r0]?.[c0] ?? "",
@@ -101,19 +105,20 @@ const blob = (data: any, mime: string, name: string): any => {
 };
 const props: Record<string, string> = { SHEET_ID: "x", STRIPE_SECRET_KEY: "sk_test_x", ADMIN_KEY: "k" };
 let lockHeld = false;
+const lockEvents: string[] = [];
 const env = {
-  SpreadsheetApp: { openById: () => book },
+  SpreadsheetApp: { openById: () => book, flush: () => { lockEvents.push("flush"); } },
   PropertiesService: { getScriptProperties: () => ({ getProperty: (k: string) => props[k] ?? null, setProperty: () => {}, setProperties: () => {} }) },
   MailApp: { sendEmail: (m: any) => { outbox.push(m); } },
   UrlFetchApp,
-  LockService: { getScriptLock: () => ({ waitLock: () => { if (lockHeld) throw new Error("re-entrant lock"); lockHeld = true; }, releaseLock: () => { lockHeld = false; } }) },
+  LockService: { getScriptLock: () => ({ waitLock: () => { if (lockHeld) throw new Error("re-entrant lock"); lockHeld = true; }, releaseLock: () => { lockHeld = false; lockEvents.push("release"); } }) },
   Utilities: { formatDate: fmt, newBlob: blob, base64Decode: (s: string) => s },
   Session: { getScriptTimeZone: () => "America/Denver" },
   ContentService: { createTextOutput: (t: string) => ({ text: t, setMimeType() { return this; } }), MimeType: { JSON: "json" } },
   ScriptApp: {},
 };
 
-const gs = new Function(...Object.keys(env), code + "\n;return { doGet, doPost, syncPayments, HEADERS, STEER_HEADERS };")(...Object.values(env)) as any;
+const gs = new Function(...Object.keys(env), code + "\n;return { doGet, doPost, syncPayments, HEADERS, STEER_HEADERS, orderFromRow_, priceFor_, paidLines_ };")(...Object.values(env)) as any;
 const H: string[] = gs.HEADERS;
 const col = (name: string) => { const i = H.indexOf(name); if (i < 0) throw new Error("no col " + name); return i; };
 
@@ -259,6 +264,95 @@ ok(r.ok === false && /not found/.test(r.error), "unknown order refused");
 r = post({ key: "x", action: "contact", codes: ["TR-SHARE1"], name: "X", email: "x@example.com" });
 ok(r.ok === false && r.error === "bad key", "contact edit needs the admin key");
 
+// P. charity promo codes: saved from the Ranch Office, checked by the order form
+const savePromo = (promo: any, key = "k") => post({ key, action: "promo-save", promo });
+r = savePromo({ code: "charity-run", charity: "Weld Food Bank", limit: 2, active: true });
+ok(r.ok, "promo saved: " + JSON.stringify(r));
+ok(sheets.Promos?.grid.some((x: any[]) => x[0] === "CHARITY-RUN"), "Promos tab made, code stored upper-case");
+r = get({ action: "promo", code: " charity-run " });
+ok(r.ok && r.valid === true && r.charity === "Weld Food Bank", "code matches trimmed, any case: " + JSON.stringify(r));
+ok(!("limit" in r) && !("used" in r) && !("promos" in r), "public check shows no limit, uses or other codes");
+r = get({ action: "promo", code: "NOPE-NOPE" });
+ok(r.ok && r.valid === false && r.reason === "unknown", "unknown code: " + JSON.stringify(r));
+savePromo({ code: "CHARITY-RUN", charity: "Weld Food Bank", limit: 2, active: false });
+r = get({ action: "promo", code: "charity-run" });
+ok(r.valid === false && r.reason === "off", "switched-off code: " + JSON.stringify(r));
+ok(sheets.Promos.grid.filter((x: any[]) => x[0] === "CHARITY-RUN").length === 1, "saving again updates the code, no duplicate row");
+savePromo({ code: "CHARITY-RUN", charity: "Weld Food Bank", limit: 2, active: true });
+r = savePromo({ code: "no spaces!", charity: "X", limit: 1, active: true });
+ok(r.ok === false && /letters, digits and dashes/.test(r.error), "bad code format refused: " + r.error);
+r = savePromo({ code: "GOOD-ONE", charity: " ", limit: 1, active: true });
+ok(r.ok === false && /charity/.test(r.error), "empty charity refused: " + r.error);
+r = savePromo({ code: "GOOD-ONE", charity: "X", limit: 0, active: true });
+ok(r.ok === false && /limit/.test(r.error), "limit under 1 refused: " + r.error);
+r = savePromo({ code: "GOOD-ONE", charity: "X", limit: 1, active: true }, "x");
+ok(r.ok === false && r.error === "bad key", "saving a promo needs the admin key");
+r = get({ action: "list", key: "k" });
+const listed = (r.promos || []).find((x: any) => x.code === "CHARITY-RUN");
+ok(listed && listed.used === 0 && listed.limit === 2 && listed.active === true && listed.charity === "Weld Food Bank" && Array.isArray(listed.orders), "office list shows the code, its limit and uses: " + JSON.stringify(listed));
+
+// P2. ordering with a charity code: reserved at once, no Stripe link, $300 off the bill
+props.NOTIFY_EMAILS = "ranch@example.com";
+const promoOrder = (code: string, email: string, extra: any = {}) => post({
+  action: "order",
+  order: { code, name: "Pat Promo", email, phone: "555", address: "1 Elm", share: "quarter", cutSheet: {}, createdAt: "2026-12-08T18:00:00Z" },
+  summary: [{ name: "Steaks", detail: "1 inch" }], cost: { total: 1550, deposit: 300, balance: 1250 }, depositLink: "", depositKind: "single", ...extra,
+});
+r = promoOrder("TR-PRO001", "pat@example.com", { promo: " charity-run" });
+ok(r.ok && r.status === "reserved" && !r.depositUrl && r.promo?.applied === true && r.promo?.charity === "Weld Food Bank", "promo order reserved, no Stripe link: " + JSON.stringify(r));
+ok(cell("TR-PRO001", "Status") === "reserved" && cell("TR-PRO001", "Deposit kind") === "promo" && cell("TR-PRO001", "Deposit amount") === 300
+  && cell("TR-PRO001", "Deposit paid at") === "" && cell("TR-PRO001", "Promo code") === "CHARITY-RUN" && cell("TR-PRO001", "Deposit") === 0 && cell("TR-PRO001", "Balance") === 1250,
+  "promo row: kind promo, $300 credit, nothing paid, code recorded");
+ok(JSON.parse(cell("TR-PRO001", "Order JSON")).promoCharity === "Weld Food Bank", "the order keeps the charity's name");
+ok(mails("pat@example.com").some((m) => /covered by Weld Food Bank/.test(m.body)) && !mails("pat@example.com").some((m) => /PAY YOUR/.test(m.body)), "customer told the charity covers the deposit, no pay link");
+ok(outbox.some((m) => m.to === "ranch@example.com" && /CHARITY-RUN/.test(m.body) && /Weld Food Bank/.test(m.body)), "ranch email names the code and the charity");
+r = promoOrder("TR-PRO002", "pat@example.com", { promo: "CHARITY-RUN" });
+ok(r.promo?.applied === true, "same email uses the code again: no per-person limit");
+ok(get({ action: "list", key: "k" }).promos.find((x: any) => x.code === "CHARITY-RUN")?.used === 2, "office list counts both uses");
+r = promoOrder("TR-PRO003", "lee@example.com", { promo: "charity-run" });
+ok(r.status === "pending-deposit" && !!r.depositUrl && r.promo?.applied === false && r.promo?.reason === "used up"
+  && cell("TR-PRO003", "Deposit kind") === "single" && !cell("TR-PRO003", "Promo code"), "used-up code: a normal $300 order with a Stripe link: " + JSON.stringify(r));
+r = promoOrder("TR-PRO004", "nope@example.com", { promo: "NOPE-NOPE" });
+ok(r.status === "pending-deposit" && r.promo?.applied === false && r.promo?.reason === "unknown", "unknown code: a normal $300 order");
+savePromo({ code: "FUN-RUN", charity: "Kersey 4-H", limit: 5, active: true });
+r = promoOrder("TR-PRO005", "gus@example.com", { promo: "fun-run", depositKind: "group", groupTarget: "half" });
+ok(cell("TR-PRO005", "Deposit kind") === "group" && cell("TR-PRO005", "Deposit amount") === 600 && r.promo?.applied === false && r.promo?.reason === "not for this deposit",
+  "promo ignored for a $600 group deposit: " + JSON.stringify(r.promo));
+r = promoOrder("TR-PRO006", "kim@example.com");
+ok(r.status === "pending-deposit" && r.promo === undefined, "no code: today's order, no promo field");
+const proRow = ordersGrid.find((x) => x[0] === "TR-PRO001")!;
+const proOrder = gs.orderFromRow_(proRow);
+const proPrice = gs.priceFor_(proOrder, { hangingWeight: 1000 }, 0.25);
+const proLines: string[][] = gs.paidLines_(proOrder, proPrice, proRow);
+ok(proPrice.deposit === 300 && proPrice.balance === proPrice.total - 300, "invoice takes $300 off: " + proPrice.total + " → " + proPrice.balance);
+ok(proLines.some((l) => l[0] === "Deposit covered by Weld Food Bank (code CHARITY-RUN)" && /300/.test(l[1])), "invoice line names the charity: " + JSON.stringify(proLines));
+
+// P3. fields the script owns are never taken from the browser's order
+const pageOrder = (code: string, email: string, order: any, extra: any = {}) => post({
+  action: "order",
+  order: { code, name: "Pat Page", email, phone: "555", address: "1 Elm", share: "quarter", cutSheet: {}, createdAt: "2026-12-08T18:00:00Z", ...order },
+  summary: [], cost: { total: 1550, deposit: 0, balance: 1250 }, depositLink: "", ...extra,
+});
+/* what Order.tsx really sends when the form showed the code as good but it's since been used up */
+r = pageOrder("TR-PRO007", "late@example.com", { promoCode: "CHARITY-RUN", promoCharity: "Weld Food Bank", depositKind: "promo", depositPaidAt: "2026-12-01" }, { promo: "CHARITY-RUN", depositKind: "promo" });
+ok(r.promo?.applied === false && r.promo?.reason === "used up" && r.status === "pending-deposit", "used-up code refused for the page's payload: " + JSON.stringify(r.promo));
+ok(!cell("TR-PRO007", "Promo code") && !JSON.parse(cell("TR-PRO007", "Order JSON")).promoCode, "a refused code isn't recorded on the order: " + cell("TR-PRO007", "Promo code"));
+ok(get({ action: "list", key: "k" }).promos.find((x: any) => x.code === "CHARITY-RUN")?.used === 2, "a refused order doesn't use up the code");
+ok(gs.orderFromRow_(ordersGrid.find((x) => x[0] === "TR-PRO007")).depositCredit === 0, "a browser-sent 'deposit paid' date credits nothing");
+/* a code smuggled in the order alone, with no promo field */
+r = pageOrder("TR-PRO008", "sneak@example.com", { promoCode: "FUN-RUN" });
+ok(!cell("TR-PRO008", "Promo code") && get({ action: "list", key: "k" }).promos.find((x: any) => x.code === "FUN-RUN")?.used === 0, "a code in the order data alone counts for nothing");
+// P4. a code's use is on the sheet before the lock lets the next order in
+lockEvents.length = 0;
+r = promoOrder("TR-PRO009", "fay@example.com", { promo: "fun-run" });
+const lastRelease = lockEvents.lastIndexOf("release");
+ok(r.promo?.applied === true && lastRelease > 0 && lockEvents[lastRelease - 1] === "flush", "sheet flushed before the lock is released: " + lockEvents.join(","));
+// P5. an Orders tab only as wide as before the Promo code column still works
+sheets.Orders.maxCols = H.length - 1;
+r = get({ action: "availability" });
+ok(r.ok === true && sheets.Orders.maxCols >= H.length, "a too-narrow Orders tab gets the new column: " + JSON.stringify(r));
+sheets.Orders.maxCols = 0;
+
 console.log(`\n${bad} failures · ${outbox.length} emails · ${stripeCalls} Stripe calls`);
 
 /* write the customer-facing HTML out for a look */
@@ -271,5 +365,7 @@ writeFileSync(`${outDir}/balance-receipt.html`, M + pick(/^Payment received/, "b
 writeFileSync(`${outDir}/pickup-email.html`, M + pick(/ready for pickup/, "bo@example.com").htmlBody);
 writeFileSync(`${outDir}/invoice-paid.html`, pick(/ready for pickup/, "bo@example.com").attachments[0].data);
 writeFileSync(`${outDir}/invoice-outside.html`, pick(/ready for pickup/, "cass@example.com").attachments[0].data);
+writeFileSync(`${outDir}/promo-confirmation.html`, M + pick(/is reserved/, "pat@example.com").htmlBody);
+writeFileSync(`${outDir}/promo-confirmation.txt`, pick(/is reserved/, "pat@example.com").body);
 writeFileSync(`${outDir}/pickup-email.txt`, pick(/ready for pickup/, "bo@example.com").body);
 process.exit(bad ? 1 : 0);

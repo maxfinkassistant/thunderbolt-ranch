@@ -172,12 +172,19 @@ function pattyPounds(a?: CutSheetAnswers | null): number {
   return Number.isFinite(lbs) && lbs > 0 ? lbs : PATTY_MIN_LBS;
 }
 
-/** What a bill takes off for the deposit: only a deposit on file.
-    Orders from before the deposit gate were reserved whether or not
-    anyone paid, so the amount they were placed with proves nothing.
-    Mirrors depositCredit_() in apps-script/Code.gs. */
-export function depositCredit(o: Pick<Order, "depositPaidAt" | "depositAmount">): number {
+/** What a bill takes off for the deposit: only a deposit on file, or
+    the $300 a charity's promo code covers. Orders from before the deposit
+    gate were reserved whether or not anyone paid, so the amount they were
+    placed with proves nothing. Mirrors depositCredit_() in apps-script/Code.gs. */
+export function depositCredit(o: Pick<Order, "depositPaidAt" | "depositAmount" | "depositKind">): number {
+  if (o.depositKind === "promo") return DEPOSIT;
   return o.depositPaidAt ? (o.depositAmount ?? DEPOSIT) : 0;
+}
+
+/** The bill's deposit line: `paid` as given, or who covered it.
+    Mirrors depositLabel_() in apps-script/Code.gs. */
+export function depositLabel(o: Pick<Order, "depositKind" | "promoCode" | "promoCharity">, paid: string): string {
+  return o.depositKind === "promo" ? `Deposit covered by ${o.promoCharity || "a promo code"} (code ${o.promoCode})` : paid;
 }
 
 /** Null until the steer has been weighed — there's no real number

@@ -8,7 +8,7 @@ export type Scenario = {
   start: string;   // hash route the scenario opens
   steps: Step[];
   /* lands: where the customer ends up after placing the order */
-  expect: { depositKind: "single" | "group" | "covered"; deposit: number; lands: string };
+  expect: { depositKind: "single" | "group" | "covered" | "promo"; deposit: number; lands: string };
 };
 
 const buyer: Step[] = [
@@ -23,6 +23,8 @@ const wizard: Step[] = [{ click: "next" }, { untilReview: true }];
 export const SCENARIOS: Scenario[] = [
   { id: "solo-quarter", start: "#/order", steps: [{ click: "share-quarter" }, { click: "organize-no" }, ...wizard, ...buyer], expect: { depositKind: "single", deposit: 300, lands: "deposit" } },
   { id: "half-joins-group", start: "#/order?ref=TR-GROUP1", steps: [{ click: "share-half" }, ...wizard, ...buyer], expect: { depositKind: "covered", deposit: 0, lands: "#/order/confirmed/<CODE>" } },
+  /* a charity's promo code: no deposit, straight to the confirmation (the stand-in knows TEST-CHARITY) */
+  { id: "solo-quarter-promo", start: "#/order", steps: [{ click: "share-quarter" }, { click: "organize-no" }, ...wizard, { fill: "promo-code", value: "test-charity" }, ...buyer], expect: { depositKind: "promo", deposit: 0, lands: "#/order/confirmed/<CODE>" } },
   { id: "whole", start: "#/order", steps: [{ click: "share-whole" }, ...wizard, ...buyer], expect: { depositKind: "single", deposit: 300, lands: "deposit" } },
   {
     id: "organizer-group-deposit", start: "#/order",

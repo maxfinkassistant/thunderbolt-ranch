@@ -15,8 +15,17 @@ export interface OrderPayload {
   cost: { total: number; deposit: number; balance: number };
   depositLink: string;     // dashboard fallback link, used only if the script can't make one
   referral?: string;
-  depositKind?: "single" | "group" | "covered";
+  depositKind?: "single" | "group" | "covered" | "promo";
   groupTarget?: GroupTarget;
+  promo?: string;          // a charity's promo code; the script decides if it applies
+}
+
+/** Is a charity promo code good right now? The script never says how
+    many uses are left, only whether this one works and whose it is. */
+export interface PromoCheck { valid: boolean; charity?: string; reason?: string }
+export async function checkPromo(code: string): Promise<PromoCheck> {
+  const r = await call<{ ok: boolean } & PromoCheck>(`${BACKEND_URL}?action=promo&code=${encodeURIComponent(code)}`);
+  return { valid: r.valid, charity: r.charity, reason: r.reason };
 }
 
 /** What a joining friend needs to know about the group they're joining. */
@@ -54,7 +63,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 
 /** `season` comes back once the backend knows about seasons — it
     decides fall vs. winter from what's actually left. */
-export async function submitOrder(payload: OrderPayload): Promise<{ ok: true; code: string; season?: SeasonId; depositUrl?: string; status?: "pending-deposit" | "reserved"; depositAmount?: number }> {
+export async function submitOrder(payload: OrderPayload): Promise<{ ok: true; code: string; season?: SeasonId; depositUrl?: string; status?: "pending-deposit" | "reserved"; depositAmount?: number; promo?: { applied: boolean; charity?: string; reason?: string } }> {
   return call(BACKEND_URL, { method: "POST", body: JSON.stringify({ action: "order", ...payload }) });
 }
 
@@ -103,13 +112,27 @@ export interface Office {
   orders: Order[];
   steers?: Steer[];
   settings?: SeasonSettings;
+  promos?: Promo[];        // absent until the script has promo codes
+}
+
+/** A charity promo code as the office sees it: uses are the orders
+    placed with it, counted by the script from the Orders sheet. */
+export interface Promo {
+  code: string;
+  charity: string;
+  limit: number;
+  active: boolean;
+  createdAt?: string;
+  notes?: string;
+  used: number;
+  orders: string[];
 }
 
 export async function fetchOffice(adminKey: string): Promise<Office> {
   const r = await call<{ ok: boolean } & Office>(
     `${BACKEND_URL}?action=list&key=${encodeURIComponent(adminKey)}`,
   );
-  return { orders: r.orders, steers: r.steers, settings: r.settings };
+  return { orders: r.orders, steers: r.steers, settings: r.settings, promos: r.promos };
 }
 
 const admin = (adminKey: string, body: Record<string, unknown>) =>
@@ -117,6 +140,11 @@ const admin = (adminKey: string, body: Record<string, unknown>) =>
 
 export const pushSteer = (adminKey: string, steer: Steer, originalId?: string) =>
   admin(adminKey, { action: "steer", steer, originalId });
+
+/** Add a promo code, or change its charity, limit, notes or on/off.
+    Codes are never deleted — a used one is switched off. */
+export const savePromo = (adminKey: string, promo: Pick<Promo, "code" | "charity" | "limit" | "active" | "notes">) =>
+  admin(adminKey, { action: "promo-save", promo });
 
 export const removeSteer = (adminKey: string, id: string) =>
   admin(adminKey, { action: "steer-delete", id });

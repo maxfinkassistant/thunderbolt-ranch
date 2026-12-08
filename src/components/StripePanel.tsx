@@ -131,7 +131,7 @@ export default function StripePanel({ adminKey, orders, tick }: { adminKey: stri
     if (!data) return null;
     const deposits: Record<string, StripePayment[]> = {};
     for (const p of data.payments) if (p.order && p.kind === "deposit" && kept(p)) (deposits[p.order] ??= []).push(p);
-    const due = orders.filter((o) => !o.sample && o.depositKind !== "covered");
+    const due = orders.filter((o) => !o.sample && o.depositKind !== "covered" && o.depositKind !== "promo");
     return {
       twice: due.filter((o) => (deposits[o.code]?.length ?? 0) > 1).map((o) => ({ o, pays: deposits[o.code] })),
       missing: due.filter((o) => o.status !== "pending-deposit" && !deposits[o.code]),

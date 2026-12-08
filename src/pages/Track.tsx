@@ -5,7 +5,7 @@ import {
   seasonOf, money, money2, type ShareId,
 } from "../data/config";
 import { getOrder, listOrders, listSteers, STATUS_STEPS, statusIndex, type Order } from "../lib/store";
-import { boxSummary, finalPrice, depositCredit, rateNote } from "../lib/estimate";
+import { boxSummary, finalPrice, depositCredit, depositLabel, rateNote } from "../lib/estimate";
 import { downloadCutSheet } from "../lib/cutsheetPdf";
 import { backendConfigured, fetchTracking, type PublicPricing } from "../lib/api";
 import GroupPanel from "../components/GroupPanel";
@@ -253,7 +253,7 @@ export default function Track() {
             )}
             {price.deposit > 0 && (
               <div className="owed-row">
-                <span>Deposit already paid</span>
+                <span>{depositLabel(order, "Deposit already paid")}</span>
                 <b>− {money(price.deposit)}</b>
               </div>
             )}

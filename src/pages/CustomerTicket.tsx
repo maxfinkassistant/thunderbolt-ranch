@@ -143,6 +143,7 @@ export default function CustomerTicket() {
         <div className="ticket-row"><span className="k">Total{price ? "" : " (est.)"}</span><span className="v">{money(total)}</span></div>
         <div className="ticket-row"><span className="k">Deposit</span><span className="v">{
           order.depositKind === "covered" ? "covered by the group's deposit"
+            : order.depositKind === "promo" ? `${money(credit)} · covered by ${order.promoCharity || "a promo code"} (code ${order.promoCode})`
             : credit > 0 ? `${money(credit)}${order.depositKind === "group" ? " · group deposit" : ""} · paid to ${PAYABLE_TO}`
               : "none on file"}</span></div>
         <div className="ticket-total">
