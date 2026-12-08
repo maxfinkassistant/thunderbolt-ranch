@@ -17,6 +17,15 @@ export interface OrderPayload {
   referral?: string;
   depositKind?: "single" | "group" | "covered" | "promo";
   groupTarget?: GroupTarget;
+  promo?: string;          // a charity's promo code; the script decides if it applies
+}
+
+/** Is a charity promo code good right now? The script never says how
+    many uses are left, only whether this one works and whose it is. */
+export interface PromoCheck { valid: boolean; charity?: string; reason?: string }
+export async function checkPromo(code: string): Promise<PromoCheck> {
+  const r = await call<{ ok: boolean } & PromoCheck>(`${BACKEND_URL}?action=promo&code=${encodeURIComponent(code)}`);
+  return { valid: r.valid, charity: r.charity, reason: r.reason };
 }
 
 /** What a joining friend needs to know about the group they're joining. */
@@ -54,7 +63,7 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 
 /** `season` comes back once the backend knows about seasons — it
     decides fall vs. winter from what's actually left. */
-export async function submitOrder(payload: OrderPayload): Promise<{ ok: true; code: string; season?: SeasonId; depositUrl?: string; status?: "pending-deposit" | "reserved"; depositAmount?: number }> {
+export async function submitOrder(payload: OrderPayload): Promise<{ ok: true; code: string; season?: SeasonId; depositUrl?: string; status?: "pending-deposit" | "reserved"; depositAmount?: number; promo?: { applied: boolean; charity?: string; reason?: string } }> {
   return call(BACKEND_URL, { method: "POST", body: JSON.stringify({ action: "order", ...payload }) });
 }
 

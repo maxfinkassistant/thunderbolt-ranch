@@ -42,12 +42,13 @@ export async function runScenario(page: Page, indexHtml: string, s: Scenario): P
         const owes = (body.cost?.deposit ?? 0) > 0;
         return reply(owes
           ? { ok: true, code: body.order?.code, status: "pending-deposit", depositUrl: "https://stand-in.test/deposit" }
-          : { ok: true, code: body.order?.code, status: "reserved" });
+          : { ok: true, code: body.order?.code, status: "reserved", ...(body.promo ? { promo: { applied: body.depositKind === "promo", charity: "Test Charity" } } : {}) });
       }
       return reply({ ok: true });
     }
     const action = url.searchParams.get("action");
     if (action === "availability") return reply({ ok: true, season: "winter-2027", capacity: 20, reserved: 0 });
+    if (action === "promo") return reply(url.searchParams.get("code")?.trim().toUpperCase() === "TEST-CHARITY" ? { ok: true, valid: true, charity: "Test Charity" } : { ok: true, valid: false, reason: "unknown" });
     if (action === "group") return reply({ ok: true, group: url.searchParams.get("code") === "TR-GROUP1" ? GROUP : null });
     return reply({ ok: true });
   });

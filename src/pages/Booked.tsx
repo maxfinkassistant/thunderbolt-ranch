@@ -97,7 +97,7 @@ export default function Booked() {
         </p>
       )}
       <p style={{ marginTop: "var(--space-md)", color: "var(--ink-2)" }}>
-        {order.depositKind === "covered" ? "Your share is covered by the group's deposit." : "Deposit received."} Order <strong className="mono">{order.code}</strong>
+        {order.depositKind === "covered" ? "Your share is covered by the group's deposit." : order.depositKind === "promo" ? `Your deposit is covered by ${order.promoCharity || "your promo code"}.` : "Deposit received."} Order <strong className="mono">{order.code}</strong>
         {backendConfigured() ? <> — a confirmation is on its way to {order.email}.</> : <> — save this code.</>}
       </p>
 
@@ -107,7 +107,7 @@ export default function Booked() {
 
       <div className="next-steps">
         {[
-          ["Now", `${order.depositKind === "covered" ? "Your group's deposit holds" : order.depositKind === "group" ? "Your group deposit holds" : `Your ${money(DEPOSIT)} deposit holds`} your ${SHARES[order.share].label.toLowerCase()}. You can adjust your cut sheet until your steer goes to the butcher.`],
+          ["Now", `${order.depositKind === "covered" ? "Your group's deposit holds" : order.depositKind === "group" ? "Your group deposit holds" : order.depositKind === "promo" ? `${order.promoCharity || "Your promo code"} covers the deposit that holds` : `Your ${money(DEPOSIT)} deposit holds`} your ${SHARES[order.share].label.toLowerCase()}. You can adjust your cut sheet until your steer goes to the butcher.`],
           [`This ${season.name}`, "Harvest. Your beef dry-ages 14 days at Colorado Custom in Kersey."],
           ["Once weighed", "You'll get an invoice email with your filled-out cut sheet and your exact balance. Pay it by bank (no fee) or card from the link, then sign off."],
           [season.pickup, `Pickup in Kersey — we'll confirm the date. About ${SHARES[order.share].takehome} lb, frozen and boxed, so leave room in the vehicle.`],

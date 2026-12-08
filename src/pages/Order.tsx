@@ -16,7 +16,7 @@ import SteerTracker from "../components/SteerTracker";
 import { defaultCutSheet, createOrder, updateOrder, type Order as OrderRow, type CutSheetAnswers, listOrders } from "../lib/store";
 import { useAvailability, refreshAvailability, seasonFor, seasonFull, steersLeft, steerCount } from "../lib/availability";
 import { boxSummary, groundEstimate, looseGround, shareCost } from "../lib/estimate";
-import { backendConfigured, submitOrder, fetchGroup, type GroupInfo } from "../lib/api";
+import { backendConfigured, submitOrder, fetchGroup, checkPromo, type GroupInfo, type PromoCheck } from "../lib/api";
 import { STRIPE_PAYMENT_LINK } from "../data/config";
 
 /** Stripe Payment Link with the order code attached for reconciliation. */
@@ -24,6 +24,14 @@ function depositUrl(code: string, email: string): string {
   if (!STRIPE_PAYMENT_LINK) return "";
   const sep = STRIPE_PAYMENT_LINK.includes("?") ? "&" : "?";
   return `${STRIPE_PAYMENT_LINK}${sep}client_reference_id=${encodeURIComponent(code)}&prefilled_email=${encodeURIComponent(email)}`;
+}
+
+/** A promo code's standing: the order system's word, or the one demo
+    code when there's no backend (previews and the demo site). */
+type PromoState = PromoCheck & { code: string };
+async function lookupPromo(code: string): Promise<PromoState> {
+  if (!backendConfigured()) return code === "DEMO-CHARITY" ? { code, valid: true, charity: "Demo Charity" } : { code, valid: false, reason: "unknown" };
+  try { return { code, ...(await checkPromo(code)) }; } catch { return { code, valid: false, reason: "unreachable" }; }
 }
 
 const inches = (id?: string) => THICKNESS_OPTIONS.find((t) => t.id === id)?.inches ?? 1;
@@ -49,6 +57,17 @@ export default function Order() {
   const [organize, setOrganize] = useState(false);
   const [target, setTarget] = useState<GroupTarget>("whole");
   const [groupDeposit, setGroupDeposit] = useState(true);
+  /* a charity's promo code, from its link or typed: covers an order's own deposit */
+  const [promo, setPromo] = useState(() => (params.get("promo") ?? "").trim().toUpperCase());
+  const [promoCheck, setPromoCheck] = useState<PromoState | null>(null);
+  const [promoMiss, setPromoMiss] = useState<{ reason: string; url: string } | null>(null);
+  const promoCode = promo.trim();
+  useEffect(() => {
+    if (!promoCode) { setPromoCheck(null); return; }
+    let alive = true;
+    const t = setTimeout(async () => { const c = await lookupPromo(promoCode); if (alive) setPromoCheck(c); }, 400);
+    return () => { alive = false; clearTimeout(t); };
+  }, [promoCode]);
 
   /* a friend's code → what group they'd be joining */
   useEffect(() => {
@@ -67,12 +86,18 @@ export default function Order() {
     return () => { alive = false; clearTimeout(t); };
   }, [referral]);
 
-  /* who pays what, up front */
-  const depositKind: "single" | "group" | "covered" =
+  /* who pays what, up front; a good promo code turns an order's own
+     $300 into $0 today and $300 off the total */
+  const baseKind: "single" | "group" | "covered" =
     joining ? (joining.depositKind === "group" ? "covered" : "single")
     : organize && share !== "whole" && groupDeposit ? "group"
     : "single";
-  const depositAmount = depositKind === "group" ? GROUP_DEPOSIT : depositKind === "covered" ? 0 : DEPOSIT;
+  const promoOn = (c: PromoState | null) => baseKind === "single" && !!promoCode && c?.code === promoCode && c.valid;
+  const kindOf = (c: PromoState | null) => (promoOn(c) ? "promo" as const : baseKind);
+  const dueFor = (k: ReturnType<typeof kindOf>) => (k === "group" ? GROUP_DEPOSIT : k === "single" ? DEPOSIT : 0);
+  const depositKind = kindOf(promoCheck);
+  const depositAmount = dueFor(depositKind);
+  const charity = promoOn(promoCheck) ? promoCheck!.charity : undefined;
   const [placing, setPlacing] = useState(false);
   const [placeError, setPlaceError] = useState<string | null>(null);
   const availability = useAvailability();
@@ -87,33 +112,51 @@ export default function Order() {
     setPlacing(true);
     setPlaceError(null);
     const live = backendConfigured();
+    /* a code typed a moment ago may not be checked yet */
+    let check = promoCheck;
+    if (promoCode && check?.code !== promoCode) { check = await lookupPromo(promoCode); setPromoCheck(check); }
+    const kind = kindOf(check);
+    const due = dueFor(kind);
+    const credit = kind === "promo" ? DEPOSIT : due;   // what comes off the total
     /* saved first so the cut sheet can't be lost; counts as reserved only
        once the deposit is seen. Demo mode has no Stripe, so it books. */
     const groupTarget: GroupTarget | undefined = organize && share !== "whole" ? target : undefined;
     let order = createOrder(
       {
         share: share!, cutSheet: a, season: seasonFor(availability, share!), referral: referral.trim() || undefined,
-        depositKind, depositAmount, groupTarget, group: joining?.root, ...who,
+        depositKind: kind, depositAmount: credit, groupTarget, group: joining?.root, ...who,
+        ...(kind === "promo" ? { promoCode, promoCharity: check!.charity } : {}),
       },
-      live && depositAmount > 0 ? "pending-deposit" : "reserved",
+      live && due > 0 ? "pending-deposit" : "reserved",
     );
     if (live) {
       try {
-        const cost = shareCost(share!, undefined, depositAmount);
+        const cost = shareCost(share!, undefined, credit);
         const res = await submitOrder({
           order,
           summary: boxSummary(a, share!),
-          cost: { total: cost.total, deposit: cost.deposit, balance: cost.balance },
-          depositLink: depositAmount > 0 ? depositUrl(order.code, order.email) : "",
+          cost: { total: cost.total, deposit: due, balance: cost.balance },
+          depositLink: due > 0 ? depositUrl(order.code, order.email) : "",
           referral: referral.trim() || undefined,
-          depositKind, groupTarget,
+          depositKind: kind, groupTarget,
+          promo: promoCode || undefined,
         });
         if (res.season && res.season !== order.season) {
           updateOrder(order.code, { season: res.season });
           order = { ...order, season: res.season };
         }
+        if (kind === "promo" && res.promo && !res.promo.applied) {
+          /* the code was switched off or used up since we checked it: the
+             order is saved as a normal one, so send them to the deposit
+             (not "reserve" again, which would place a second order) */
+          updateOrder(order.code, { status: "pending-deposit" });
+          setPromoCheck({ code: promoCode, valid: false, reason: res.promo.reason });
+          setPromoMiss({ reason: res.promo.reason ?? "not valid", url: res.depositUrl || depositUrl(order.code, order.email) });
+          setPlacing(false);
+          return;
+        }
         if (res.status === "reserved") { updateOrder(order.code, { status: "reserved" } as never); }
-        const to = res.depositUrl || (depositAmount > 0 ? depositUrl(order.code, order.email) : "");
+        const to = res.status === "reserved" ? "" : res.depositUrl || (due > 0 ? depositUrl(order.code, order.email) : "");
         if (to) { window.location.assign(to); return; }   // Stripe brings them back to /order/confirmed/CODE
       } catch (err) {
         setPlacing(false);
@@ -280,8 +323,16 @@ export default function Order() {
 
   /* ============ REVIEW ============ */
   if (q >= QUESTIONS.length) {
-    const cost = shareCost(share!, undefined, depositAmount);
+    const cost = shareCost(share!, undefined, depositKind === "promo" ? DEPOSIT : depositAmount);
     const lines = boxSummary(a, share!);
+    const promoNote = !promoCode ? `From a charity fundraiser? Its code covers your ${money(DEPOSIT)} deposit.`
+      : promoCheck?.code !== promoCode ? "Checking the code…"
+      : !promoCheck.valid ? (promoCheck.reason === "unreachable"
+        ? "We couldn't check that code just now — it's checked again when you reserve."
+        : `That code isn't valid or has been used up — you can still reserve with the ${money(DEPOSIT)} deposit.`)
+      : baseKind === "group" ? `A charity code can't cover a group deposit — go back and choose ${money(DEPOSIT)} each, or clear the code.`
+      : baseKind === "covered" ? "Your organizer's group deposit already covers you — no code needed."
+      : `${promoCheck.charity} covers your ${money(DEPOSIT)} deposit — it comes off your total.`;
     return (
       <main className="page order-main">
         <div className="section-head">
@@ -311,11 +362,11 @@ export default function Order() {
             <div className="pay-panel">
               <span className="tag">What you'll pay</span>
               <div className="pay-row">
-                <span>Deposit today<span className="sub">{depositKind === "group" ? `One ${money(GROUP_DEPOSIT)} deposit covers your whole group; it applies to your total.` : depositKind === "covered" ? "Covered by your organizer's group deposit." : `To ${PAYABLE_TO}. Applies to your total.`}</span></span>
+                <span>Deposit today<span className="sub">{depositKind === "group" ? `One ${money(GROUP_DEPOSIT)} deposit covers your whole group; it applies to your total.` : depositKind === "covered" ? "Covered by your organizer's group deposit." : depositKind === "promo" ? `Covered by ${charity}.` : `To ${PAYABLE_TO}. Applies to your total.`}</span></span>
                 <b>{money(depositAmount)}</b>
               </div>
               <div className="pay-row">
-                <span>Balance, invoiced once weighed<span className="sub">{cost.hangingLbs} lb hanging × {money2(cost.rate)}/lb − deposit</span></span>
+                <span>Balance, invoiced once weighed<span className="sub">{cost.hangingLbs} lb hanging × {money2(cost.rate)}/lb − {depositKind === "promo" ? `${money(DEPOSIT)} covered by ${charity}` : "deposit"}</span></span>
                 <b>{money(cost.balance)}</b>
               </div>
               <div className="pay-row total">
@@ -348,12 +399,29 @@ export default function Order() {
                   onChange={(e) => setReferral(e.target.value.toUpperCase())} />
                 <span className="small mute">Ordering with someone? Their code puts you in their group and everyone pays less.</span>
               </div>
-              <button data-flow="place" className="btn btn-dark btn-wide" disabled={placing || !who.name || !who.email || !who.phone} onClick={place}>
-                {placing ? "Saving…" : depositAmount > 0 ? `Pay ${money(depositAmount)} ${depositKind === "group" ? "group " : ""}deposit & reserve` : "Reserve — deposit covered by the group"}
-              </button>
+              <div className="field">
+                <label htmlFor="o-promo">Promo code (optional)</label>
+                <input id="o-promo" data-flow="promo-code" value={promo} className="mono" disabled={!!promoMiss}
+                  onChange={(e) => setPromo(e.target.value.toUpperCase())} />
+                <span className="small mute">{promoNote}</span>
+              </div>
+              {promoMiss ? (
+                <>
+                  <p className="small" style={{ color: "var(--rust)" }}>
+                    Your code couldn't be applied ({promoMiss.reason}). Your order is saved — pay the {money(DEPOSIT)} deposit to hold your share.
+                  </p>
+                  <a data-flow="continue-deposit" className="btn btn-dark btn-wide" href={promoMiss.url}>Pay {money(DEPOSIT)} deposit</a>
+                </>
+              ) : (
+                <button data-flow="place" className="btn btn-dark btn-wide" disabled={placing || !who.name || !who.email || !who.phone} onClick={place}>
+                  {placing ? "Saving…" : depositAmount > 0 ? `Pay ${money(depositAmount)} ${depositKind === "group" ? "group " : ""}deposit & reserve` : depositKind === "promo" ? `Reserve — deposit covered by ${charity}` : "Reserve — deposit covered by the group"}
+                </button>
+              )}
               {placeError && <p className="small" style={{ color: "var(--rust)" }}>{placeError}</p>}
               <p className="small mute" style={{ textAlign: "center" }}>
-                {depositAmount > 0 ? "Next: secure card payment through Stripe. Your share is held the moment it clears." : "No payment now — the organizer's group deposit covers you."}{" "}
+                {depositAmount > 0 ? "Next: secure card payment through Stripe. Your share is held the moment it clears."
+                  : depositKind === "promo" ? `No payment now — ${charity} covers your ${money(DEPOSIT)} deposit; it comes off your total.`
+                  : "No payment now — the organizer's group deposit covers you."}{" "}
                 Questions? Email {RANCH_CONTACT.email}.
               </p>
             </div>
