@@ -45,7 +45,7 @@ check fills in the order form by those markers, so a missing one blocks the roun
 
 ### Max's lane: don't edit
 
-`apps-script/`, `src/lib/estimate.ts`, `src/lib/store.ts`, `src/lib/api.ts`,
+`apps-script/`, `src/lib/estimate.ts`, `src/lib/store.ts`, `src/lib/api.ts`, `src/lib/analytics.ts`,
 `src/lib/cutsheetPdf.ts`, `scripts/`, `.github/`, `package.json`, `bun.lock`,
 `vite.config.ts`, `tsconfig.json`, `CLAUDE.md`, `.claude/`, `docs/design-handoff/`,
 `.env`, `.env.production`, `.env.development`, and the Ranch Office:

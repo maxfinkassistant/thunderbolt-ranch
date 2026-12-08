@@ -46,7 +46,7 @@ export default function Layout() {
         <div>THUNDERBOLT RANCH · QUESTIONS: {RANCH_CONTACT.email.toUpperCase()}</div>
         <div>PICKUP: {PROCESSOR.name.toUpperCase()} · {PROCESSOR.address.toUpperCase()} · <a href={`tel:${PROCESSOR.phone}`}>{PROCESSOR.phone}</a></div>
         <div>BALANCE INVOICED ONCE WEIGHED · PAID ONLINE TO {PAYABLE_TO.toUpperCase()}</div>
-        <div><Link to="/customers">RANCH OFFICE</Link></div>
+        <div><Link to="/privacy">PRIVACY</Link> · <Link to="/customers">RANCH OFFICE</Link></div>
       </footer>
     </div>
   );
