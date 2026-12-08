@@ -13,6 +13,9 @@ type Grid = any[][];
 function makeSheet(name: string, grid: Grid) {
   const sh: any = {
     name, grid,
+    maxCols: 0,           // 0 = no limit; set it to act like a real sheet that's only so wide
+    getMaxColumns: () => sh.maxCols || 1000,
+    insertColumnsAfter: (_after: number, n: number) => { if (sh.maxCols) sh.maxCols += n; },
     getLastRow: () => grid.length,
     getLastColumn: () => Math.max(...grid.map((r) => r.length)),
     appendRow: (r: any[]) => { grid.push([...r]); },
@@ -21,6 +24,7 @@ function makeSheet(name: string, grid: Grid) {
     getRange: (a: any, b?: number, c = 1, d = 1) => {
       if (typeof a === "string") return { setNumberFormat: () => ({}), setFontWeight: () => ({}) };
       const r0 = a - 1, c0 = (b as number) - 1;
+      if (sh.maxCols && c0 + d > sh.maxCols) throw new Error("The coordinates of the range are outside the dimensions of the sheet.");
       const rng: any = {
         getValues: () => Array.from({ length: c }, (_, i) => Array.from({ length: d }, (_, j) => grid[r0 + i]?.[c0 + j] ?? "")),
         getValue: () => grid[r0]?.[c0] ?? "",
@@ -101,12 +105,13 @@ const blob = (data: any, mime: string, name: string): any => {
 };
 const props: Record<string, string> = { SHEET_ID: "x", STRIPE_SECRET_KEY: "sk_test_x", ADMIN_KEY: "k" };
 let lockHeld = false;
+const lockEvents: string[] = [];
 const env = {
-  SpreadsheetApp: { openById: () => book },
+  SpreadsheetApp: { openById: () => book, flush: () => { lockEvents.push("flush"); } },
   PropertiesService: { getScriptProperties: () => ({ getProperty: (k: string) => props[k] ?? null, setProperty: () => {}, setProperties: () => {} }) },
   MailApp: { sendEmail: (m: any) => { outbox.push(m); } },
   UrlFetchApp,
-  LockService: { getScriptLock: () => ({ waitLock: () => { if (lockHeld) throw new Error("re-entrant lock"); lockHeld = true; }, releaseLock: () => { lockHeld = false; } }) },
+  LockService: { getScriptLock: () => ({ waitLock: () => { if (lockHeld) throw new Error("re-entrant lock"); lockHeld = true; }, releaseLock: () => { lockHeld = false; lockEvents.push("release"); } }) },
   Utilities: { formatDate: fmt, newBlob: blob, base64Decode: (s: string) => s },
   Session: { getScriptTimeZone: () => "America/Denver" },
   ContentService: { createTextOutput: (t: string) => ({ text: t, setMimeType() { return this; } }), MimeType: { JSON: "json" } },
@@ -321,6 +326,32 @@ const proPrice = gs.priceFor_(proOrder, { hangingWeight: 1000 }, 0.25);
 const proLines: string[][] = gs.paidLines_(proOrder, proPrice, proRow);
 ok(proPrice.deposit === 300 && proPrice.balance === proPrice.total - 300, "invoice takes $300 off: " + proPrice.total + " → " + proPrice.balance);
 ok(proLines.some((l) => l[0] === "Deposit covered by Weld Food Bank (code CHARITY-RUN)" && /300/.test(l[1])), "invoice line names the charity: " + JSON.stringify(proLines));
+
+// P3. fields the script owns are never taken from the browser's order
+const pageOrder = (code: string, email: string, order: any, extra: any = {}) => post({
+  action: "order",
+  order: { code, name: "Pat Page", email, phone: "555", address: "1 Elm", share: "quarter", cutSheet: {}, createdAt: "2026-12-08T18:00:00Z", ...order },
+  summary: [], cost: { total: 1550, deposit: 0, balance: 1250 }, depositLink: "", ...extra,
+});
+/* what Order.tsx really sends when the form showed the code as good but it's since been used up */
+r = pageOrder("TR-PRO007", "late@example.com", { promoCode: "CHARITY-RUN", promoCharity: "Weld Food Bank", depositKind: "promo", depositPaidAt: "2026-12-01" }, { promo: "CHARITY-RUN", depositKind: "promo" });
+ok(r.promo?.applied === false && r.promo?.reason === "used up" && r.status === "pending-deposit", "used-up code refused for the page's payload: " + JSON.stringify(r.promo));
+ok(!cell("TR-PRO007", "Promo code") && !JSON.parse(cell("TR-PRO007", "Order JSON")).promoCode, "a refused code isn't recorded on the order: " + cell("TR-PRO007", "Promo code"));
+ok(get({ action: "list", key: "k" }).promos.find((x: any) => x.code === "CHARITY-RUN")?.used === 2, "a refused order doesn't use up the code");
+ok(gs.orderFromRow_(ordersGrid.find((x) => x[0] === "TR-PRO007")).depositCredit === 0, "a browser-sent 'deposit paid' date credits nothing");
+/* a code smuggled in the order alone, with no promo field */
+r = pageOrder("TR-PRO008", "sneak@example.com", { promoCode: "FUN-RUN" });
+ok(!cell("TR-PRO008", "Promo code") && get({ action: "list", key: "k" }).promos.find((x: any) => x.code === "FUN-RUN")?.used === 0, "a code in the order data alone counts for nothing");
+// P4. a code's use is on the sheet before the lock lets the next order in
+lockEvents.length = 0;
+r = promoOrder("TR-PRO009", "fay@example.com", { promo: "fun-run" });
+const lastRelease = lockEvents.lastIndexOf("release");
+ok(r.promo?.applied === true && lastRelease > 0 && lockEvents[lastRelease - 1] === "flush", "sheet flushed before the lock is released: " + lockEvents.join(","));
+// P5. an Orders tab only as wide as before the Promo code column still works
+sheets.Orders.maxCols = H.length - 1;
+r = get({ action: "availability" });
+ok(r.ok === true && sheets.Orders.maxCols >= H.length, "a too-narrow Orders tab gets the new column: " + JSON.stringify(r));
+sheets.Orders.maxCols = 0;
 
 console.log(`\n${bad} failures · ${outbox.length} emails · ${stripeCalls} Stripe calls`);
 

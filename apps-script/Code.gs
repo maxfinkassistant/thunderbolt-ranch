@@ -151,9 +151,11 @@ function sheet_() {
     sh.appendRow(HEADERS);
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, HEADERS.length).setFontWeight("bold");
-  } else if (sh.getLastColumn() < HEADERS.length) {
-    /* a sheet from before steers + seasons: add the new column headings */
-    sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold");
+  } else {
+    /* a sheet from before the newest columns: make room first (a range
+       past the sheet's last column throws), then add the headings */
+    if (sh.getMaxColumns() < HEADERS.length) sh.insertColumnsAfter(sh.getMaxColumns(), HEADERS.length - sh.getMaxColumns());
+    if (sh.getLastColumn() < HEADERS.length) sh.getRange(1, 1, 1, HEADERS.length).setValues([HEADERS]).setFontWeight("bold");
   }
   return sh;
 }
@@ -543,6 +545,9 @@ function doPost_(e) {
     const o = body.order;
     if (!o || !o.code || !o.email) return json_({ ok: false, error: "missing order" });
     o.email = String(o.email).trim();
+    /* what the sheet decides (a promo code, when money arrived) is never
+       taken from the browser's copy of the order */
+    delete o.promoCode; delete o.promoCharity; delete o.depositPaidAt;
     const summary = (body.summary || []).map(l => l.name + ": " + l.detail).join("\n");
     const cost = body.cost || {};
     /* this season while the share still fits in what's left, otherwise the next */
@@ -584,7 +589,7 @@ function doPost_(e) {
         "", "", "", "", "", "", "", "", "", "", "",
         referral, group, depId, depUrl, paidAt,
         kind, amount, target,
-      ].concat(o.promoCode ? ["", "", "", o.promoCode] : []));
+      ].concat(kind === "promo" ? ["", "", "", o.promoCode] : []));
     };
 
     /* a charity code covers only an order's own $300; it's checked and
@@ -1418,7 +1423,8 @@ function stripeLedger_() {
 function withLock_(fn) {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
-  try { return fn(); } finally { lock.releaseLock(); }
+  /* writes land on the sheet before the next caller in line reads it */
+  try { const r = fn(); SpreadsheetApp.flush(); return r; } finally { lock.releaseLock(); }
 }
 
 function rowAt_(at) { return sheet_().getRange(at, 1, 1, HEADERS.length).getValues()[0]; }
