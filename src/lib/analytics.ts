@@ -6,7 +6,7 @@
    numbers back (apps-script/Code.gs, weeklyReport_). */
 
 /** From Google Analytics → Admin → Data streams → thunderboltbeef.com. */
-export const GA_MEASUREMENT_ID = "";
+export const GA_MEASUREMENT_ID = "G-2VZQ442NB6";
 
 const LIVE_HOSTS = ["thunderboltbeef.com", "www.thunderboltbeef.com"];
 
