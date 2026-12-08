@@ -11,7 +11,7 @@ const blankRow = (): Invite => ({ name: "", email: "", phone: "" });
 
 export default function GroupPanel({ code, share, frac, target, members, depositKind, email }: {
   code: string; share: ShareId; frac?: number; target?: GroupTarget; members?: GroupMember[];
-  depositKind?: "single" | "group" | "covered"; email?: string;
+  depositKind?: "single" | "group" | "covered" | "promo"; email?: string;
 }) {
   const groupFrac = frac ?? SHARES[share].frac;
   const goal: GroupTarget = target ?? (share === "half" ? "whole" : "half");

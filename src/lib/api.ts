@@ -15,7 +15,7 @@ export interface OrderPayload {
   cost: { total: number; deposit: number; balance: number };
   depositLink: string;     // dashboard fallback link, used only if the script can't make one
   referral?: string;
-  depositKind?: "single" | "group" | "covered";
+  depositKind?: "single" | "group" | "covered" | "promo";
   groupTarget?: GroupTarget;
 }
 

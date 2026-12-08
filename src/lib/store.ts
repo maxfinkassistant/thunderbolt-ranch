@@ -122,8 +122,11 @@ export interface Order {
   groupFrac?: number;      // confirmed steers' worth in the group, from the order system
   groupMembers?: GroupMember[];  // who's in, and whose deposit is in — from the order system
   /* the deposit: one $300 per order, one $600 from an organizer that
-     covers the group, or $0 because an organizer's $600 covers you */
-  depositKind?: "single" | "group" | "covered";
+     covers the group, $0 because an organizer's $600 covers you, or $0
+     because a charity's promo code covers the $300 (it still comes off) */
+  depositKind?: "single" | "group" | "covered" | "promo";
+  promoCode?: string;      // the charity code it was placed with
+  promoCharity?: string;   // and whose it is, as named when the order was placed
   depositAmount?: number;
   depositUrl?: string;     // only while pending, only to the customer
   depositPaidAt?: string;

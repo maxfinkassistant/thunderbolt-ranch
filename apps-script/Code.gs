@@ -107,12 +107,19 @@ const FLAT_RATE_SEASONS = ["fall-2026"];
 function flatRateSeason_(s) { return FLAT_RATE_SEASONS.indexOf(String(s || "")) >= 0; }
 
 /* What the invoice takes off for the deposit: only a deposit the sheet
-   has on file ("Deposit paid at"). Orders from before the deposit gate
-   were reserved whether or not anyone paid, so the amount they were
-   placed with is not proof of payment. Mirrors depositCredit() in
-   src/lib/estimate.ts. */
+   has on file ("Deposit paid at"), or the $300 a charity's promo code
+   covers. Orders from before the deposit gate were reserved whether or
+   not anyone paid, so the amount they were placed with is not proof of
+   payment. Mirrors depositCredit() in src/lib/estimate.ts. */
 function depositCredit_(o) {
+  if (o.depositKind === "promo") return DEPOSIT;
   return o.depositPaidAt ? Number(o.depositAmount == null ? DEPOSIT : o.depositAmount) || 0 : 0;
+}
+
+/* The bill's deposit line: `paid` as given, or who covered it.
+   Mirrors depositLabel() in src/lib/estimate.ts. */
+function depositLabel_(o, paid) {
+  return o.depositKind === "promo" ? "Deposit covered by " + (o.promoCharity || "a promo code") + " (code " + o.promoCode + ")" : paid;
 }
 
 function props_() { return PropertiesService.getScriptProperties(); }
@@ -288,6 +295,7 @@ function orderFromRow_(r) {
     o.depositCredit = depositCredit_(o);
     if (r[34]) o.groupTarget = String(r[34]);
     if (r[35]) o.readyEmailedAt = dateText_(r[35]);
+    if (r[38]) o.promoCode = String(r[38]);
     return o;
   } catch (e) {
     return null;
@@ -1463,7 +1471,7 @@ function paidLines_(order, price, row) {
   const lines = [["Beef — " + price.shareLbs + " lb × $" + price.rate.toFixed(2) + "/lb", money_(price.beefTotal)]];
   if (price.pattyCharge > 0) lines.push(["Patties — " + price.pattyLbs + " lb × $" + PATTY_RATE.toFixed(2) + "/lb", money_(price.pattyCharge)]);
   lines.push(["Total", money_(price.total)]);
-  if (price.deposit > 0) lines.push(["Deposit paid" + (order.depositPaidAt ? " " + dayText_(order.depositPaidAt) : ""), "−" + money_(price.deposit)]);
+  if (price.deposit > 0) lines.push([depositLabel_(order, "Deposit paid" + (order.depositPaidAt ? " " + dayText_(order.depositPaidAt) : "")), "−" + money_(price.deposit)]);
   if (row[22]) lines.push(["Balance paid " + dayText_(row[22]) + (row[36] ? " · " + row[36] : ""), "−" + money_(price.balance)]);
   return lines;
 }
@@ -1651,7 +1659,7 @@ function moneyLines_(o, price) {
     lines.push("Patties: " + price.pattyLbs + " lb × $" + PATTY_RATE.toFixed(2) + "/lb = " + money_(price.pattyCharge) + "  (the butcher's charge for pressing them, which we pay and add here)");
     lines.push("Total: " + money_(price.total));
   }
-  if (price.deposit > 0) lines.push("Deposit already paid: −" + money_(price.deposit));
+  if (price.deposit > 0) lines.push(depositLabel_(o, "Deposit already paid") + ": −" + money_(price.deposit));
   lines.push("BALANCE DUE: " + money_(price.balance));
   return lines;
 }
@@ -1721,7 +1729,7 @@ function invoiceCustomer_(o, steer, price, opts) {
     '<tr><td style="padding:6px 0;color:#666">Steer ' + esc_(o.steer || '—') + ' · ' + price.hangingLbs + ' lb hanging · your share ' + price.shareLbs + ' lb</td><td></td></tr>',
     '<tr><td style="padding:6px 0">Beef — ' + price.shareLbs + ' lb × $' + price.rate.toFixed(2) + '/lb</td><td style="text-align:right">' + money_(price.beefTotal) + '</td></tr>',
     price.pattyCharge > 0 ? '<tr><td style="padding:6px 0">Patties — ' + price.pattyLbs + ' lb × $' + PATTY_RATE.toFixed(2) + '/lb (the butcher\'s charge, which we pay and add here)</td><td style="text-align:right">' + money_(price.pattyCharge) + '</td></tr>' : '',
-    price.deposit > 0 ? '<tr><td style="padding:6px 0">Deposit already paid</td><td style="text-align:right">−' + money_(price.deposit) + '</td></tr>' : '',
+    price.deposit > 0 ? '<tr><td style="padding:6px 0">' + esc_(depositLabel_(o, "Deposit already paid")) + '</td><td style="text-align:right">−' + money_(price.deposit) + '</td></tr>' : '',
     '<tr style="font-weight:700;border-top:2px solid #2b2521"><td style="padding:10px 0">Balance due</td><td style="text-align:right;padding:10px 0">' + money_(price.balance) + '</td></tr>',
     '</table>',
     '<p style="font-size:13px;color:#555">One payment, to Thunderbolt Ranch LLC — nothing to settle with the butcher.</p>',
