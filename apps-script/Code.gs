@@ -20,6 +20,9 @@
  *   GET  ?action=promo&code=…    → is a charity promo code good right now
  *                                   (public; never shows limits or other codes).
  *   POST {action:"promo-save", key, promo} → adds or edits a charity promo code.
+ *   sendWeeklyReport()           → Monday 7 am: last week's visitors (Google
+ *                                   Analytics) and orders, to REPORT_EMAILS.
+ *                                   Turn it on once with installWeeklyReport().
  *
  * Setup (once, ~3 minutes) — see docs/SETUP-TODAY.md:
  *   1. script.google.com → New project → paste this file → save.
@@ -877,6 +880,162 @@ function relink_(from, to) {
   rows_().forEach((r, i) => {
     if (String(r[14] || "").trim() === from) sh.getRange(i + 2, COL_STEER).setNumberFormat("@").setValue(to);
   });
+}
+
+/* ---------------- weekly report ----------------
+   Monday morning: last week's visitors (Google Analytics) and orders (this
+   sheet) to everyone in Script Property REPORT_EMAILS. Analytics comes
+   through the AnalyticsData advanced service (appsscript.json) for the
+   property in GA4_PROPERTY_ID; if that's missing or fails, the email
+   still goes, with the orders and a line saying why. */
+
+const PAGE_NAMES_ = { "/": "Home", "/how-it-works": "How it works", "/pricing": "Pricing", "/order": "Order", "/order/confirmed": "Order confirmed", "/track": "Track", "/confirm": "Invoice sign-off", "/privacy": "Privacy" };
+const CHANNEL_NAMES_ = {
+  "Organic Search": "Search engines", "Organic Social": "Social media", "Direct": "Typed it in / texted link",
+  "Referral": "Other websites", "Paid Search": "Search ads", "Paid Social": "Social ads", "Email": "Email", "Unassigned": "Other",
+};
+const MONTHS_ = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/* Last Monday–Sunday in the ranch's time zone, and the week before it. */
+function weekWindow_(now) {
+  const today = Utilities.formatDate(now, Session.getScriptTimeZone(), "yyyy-MM-dd");
+  const d = new Date(today + "T12:00:00Z");
+  const sinceMonday = (d.getUTCDay() + 6) % 7;
+  const back = (days) => new Date(d.getTime() - days * 864e5).toISOString().slice(0, 10);
+  return { start: back(sinceMonday + 7), end: back(sinceMonday + 1), prevStart: back(sinceMonday + 14), prevEnd: back(sinceMonday + 8) };
+}
+
+/* "Mar 8–14", or "Feb 28–Mar 6" across a month. */
+function weekLabel_(w) {
+  const m = (ymd) => MONTHS_[Number(ymd.slice(5, 7)) - 1], d = (ymd) => Number(ymd.slice(8, 10));
+  return m(w.start) + " " + d(w.start) + "–" + (m(w.end) === m(w.start) ? "" : m(w.end) + " ") + d(w.end);
+}
+
+function pageName_(path) {
+  if (PAGE_NAMES_[path]) return PAGE_NAMES_[path];
+  if (path.indexOf("/order/confirmed") === 0) return "Order confirmed";
+  if (path.indexOf("/track/") === 0) return "Track";
+  if (path.indexOf("/confirm/") === 0) return "Invoice sign-off";
+  return path;
+}
+
+/* The week's numbers from Google Analytics. The Ranch Office is never
+   tracked; any stray /customers hit is left out all the same. */
+function gaWeek_(propertyId, w) {
+  const run = (req) => AnalyticsData.Properties.runReport(req, "properties/" + propertyId) || {};
+  const rows = (r) => (r.rows || []).map(x => ({
+    d: x.dimensionValues && x.dimensionValues[0] ? String(x.dimensionValues[0].value) : "",
+    m: (x.metricValues || []).map(v => Number(v.value) || 0),
+  }));
+  const week = [{ startDate: w.start, endDate: w.end, name: "this" }];
+  const totals = rows(run({ dateRanges: week.concat([{ startDate: w.prevStart, endDate: w.prevEnd, name: "prev" }]), metrics: [{ name: "activeUsers" }, { name: "screenPageViews" }] }));
+  const total = (name) => (totals.find(x => x.d === name) || { m: [0, 0] }).m;
+  const sources = rows(run({ dateRanges: week, dimensions: [{ name: "sessionDefaultChannelGroup" }], metrics: [{ name: "activeUsers" }] }))
+    .map(x => ({ label: CHANNEL_NAMES_[x.d] || x.d, users: x.m[0] }))
+    .sort((a, b) => b.users - a.users);
+  const byPage = {};
+  let orderPageUsers = 0;
+  rows(run({ dateRanges: week, dimensions: [{ name: "pagePath" }], metrics: [{ name: "screenPageViews" }, { name: "activeUsers" }] }))
+    .filter(x => x.d.indexOf("/customers") !== 0)
+    .forEach(x => {
+      const name = pageName_(x.d);
+      byPage[name] = (byPage[name] || 0) + x.m[0];
+      if (x.d === "/order") orderPageUsers += x.m[1] || 0;
+    });
+  const pages = Object.keys(byPage).map(k => ({ path: k, views: byPage[k] })).sort((a, b) => b.views - a.views).slice(0, 5);
+  const gbp = rows(run({ dateRanges: week, dimensions: [{ name: "sessionCampaignName" }], metrics: [{ name: "activeUsers" }] }))
+    .find(x => x.d === "business-profile");
+  return {
+    users: total("this")[0], views: total("this")[1] || 0, prevUsers: total("prev")[0], prevViews: total("prev")[1] || 0,
+    sources: sources, pages: pages, orderPageUsers: orderPageUsers, businessProfileUsers: gbp ? gbp.m[0] : 0,
+  };
+}
+
+/* The week's orders from this sheet: placed, deposits that landed, and
+   which charity codes were used; plus where the season stands. */
+function ordersWeek_(w) {
+  const tz = Session.getScriptTimeZone();
+  const day = (v) => {
+    if (!v) return "";
+    const d = v instanceof Date ? v : new Date(v);
+    return isNaN(d.getTime()) ? String(v).slice(0, 10) : Utilities.formatDate(d, tz, "yyyy-MM-dd");
+  };
+  const inWeek = (v) => { const d = day(v); return !!d && d >= w.start && d <= w.end; };
+  let placed = 0, deposits = 0;
+  const promos = {};
+  rows_().forEach(r => {
+    if (inWeek(r[1])) {
+      placed++;
+      if (String(r[COL_DEP_KIND - 1]) === "promo") { const c = normPromo_(r[COL_PROMO - 1]); promos[c] = (promos[c] || 0) + 1; }
+    }
+    /* a friend an organizer's $600 covers is stamped too, but paid nothing */
+    if (inWeek(r[COL_DEP_PAID - 1]) && String(r[COL_DEP_KIND - 1]) !== "covered") deposits++;
+  });
+  const a = availability_();
+  return { placed: placed, deposits: deposits, promos: Object.keys(promos).map(c => ({ code: c, count: promos[c] })), reserved: a.reserved, capacity: a.capacity, season: a.season };
+}
+
+function weeklyReport_(now) {
+  const w = weekWindow_(now);
+  const p = props_();
+  const propertyId = String(p.getProperty("GA4_PROPERTY_ID") || "").trim();
+  let ga = null, gaNote = "";
+  if (!propertyId) gaNote = "Analytics isn't connected yet: set GA4_PROPERTY_ID in the order script's Script Properties.";
+  else {
+    try { ga = gaWeek_(propertyId, w); }
+    catch (err) { gaNote = "Google Analytics couldn't be read this week (" + (err && err.message || err) + ")."; }
+  }
+  const orders = ordersWeek_(w);
+  const list = String(p.getProperty("REPORT_EMAILS") || "").split(",").map(x => x.trim()).filter(Boolean);
+  const to = list.length ? list.join(", ") : RANCH_INBOX;
+  const n = (x) => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  const plural = (k, word) => n(k) + " " + word + (k === 1 ? "" : "s");
+  const label = weekLabel_(w);
+  const subject = "Thunderbolt Beef · week of " + label;
+
+  /* [heading, lines] — the same rows feed the text and the HTML */
+  const sections = [];
+  if (!list.length) sections.push(["Note", ["Set REPORT_EMAILS in the order script's Script Properties (comma-separated) to choose who gets this."]]);
+  if (ga) {
+    const change = ga.prevUsers > 0
+      ? "last week " + n(ga.prevUsers) + " · " + (ga.users >= ga.prevUsers ? "+" : "−") + Math.abs(Math.round((ga.users - ga.prevUsers) / ga.prevUsers * 100)) + "%"
+      : "first week";
+    sections.push(["Visitors", [n(ga.users) + " people · " + n(ga.views) + " page views (" + change + ")"]]);
+    sections.push(["Came from", [
+      ga.sources.length ? ga.sources.map(x => x.label + " " + n(x.users)).join(" · ") : "nothing yet",
+    ].concat(ga.businessProfileUsers ? ["Google Business Profile " + n(ga.businessProfileUsers) + " (counted in the above)"] : [])]);
+    sections.push(["Top pages", [ga.pages.length ? ga.pages.map(x => x.path + " " + n(x.views)).join(" · ") : "nothing yet"]]);
+  } else {
+    sections.push(["Visitors", [gaNote]]);
+  }
+  const funnel = (ga ? n(ga.orderPageUsers) + " reached the order page → " : "") + plural(orders.placed, "order") + " → " + plural(orders.deposits, "deposit") + " paid";
+  sections.push(["Orders", [funnel]
+    .concat(orders.promos.length ? [orders.promos.reduce((t, x) => t + x.count, 0) + " with a promo code (" + orders.promos.map(x => x.code + (x.count > 1 ? " ×" + x.count : "")).join(", ") + ")"] : [])
+    .concat([seasonLabel_(orders.season) + " " + String(orders.season).split("-")[1] + ": " + orders.reserved + " of " + orders.capacity + " steers reserved"])]);
+
+  const text = ["Thunderbolt Beef · week of " + label, ""]
+    .concat(...sections.map(([h, lines]) => [h.toUpperCase()].concat(lines.map(l => "  " + l), [""])))
+    .concat(["Ranch Office: " + SITE_URL + "/#/customers"]).join("\n");
+  const html = '<div style="font-family:Helvetica,Arial,sans-serif;color:#2b2521;max-width:620px;margin:0 auto;line-height:1.5">'
+    + '<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7a3b22">Thunderbolt Beef · weekly</div>'
+    + '<h1 style="font-family:Georgia,serif;font-weight:400;font-size:24px;margin:6px 0 16px">Week of ' + esc_(label) + '</h1>'
+    + sections.map(([h, lines]) => '<div style="font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#7a6333;margin:16px 0 4px">' + esc_(h) + '</div>'
+      + lines.map(l => '<p style="margin:2px 0">' + esc_(l) + '</p>').join("")).join("")
+    + '<p style="font-size:13px;color:#888;margin-top:22px"><a href="' + SITE_URL + '/#/customers">Ranch Office</a></p></div>';
+  MailApp.sendEmail({ to: to, subject: subject, body: text, htmlBody: html, name: "Thunderbolt Ranch" });
+  return { to: to, subject: subject, sent: true };
+}
+
+/* The trigger's entry point. */
+function sendWeeklyReport() { weeklyReport_(new Date()); }
+
+/* Run once from the editor: Mondays around 7 am, ranch time. */
+function installWeeklyReport() {
+  ScriptApp.getProjectTriggers()
+    .filter(t => t.getHandlerFunction() === "sendWeeklyReport")
+    .forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger("sendWeeklyReport").timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(7).create();
+  Logger.log("Weekly report is on: Mondays around 7 am to " + (props_().getProperty("REPORT_EMAILS") || RANCH_INBOX) + ".");
 }
 
 /* ---------------- email ---------------- */
