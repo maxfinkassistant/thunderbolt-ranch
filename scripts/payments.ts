@@ -113,7 +113,7 @@ const env = {
   ScriptApp: {},
 };
 
-const gs = new Function(...Object.keys(env), code + "\n;return { doGet, doPost, syncPayments, HEADERS, STEER_HEADERS };")(...Object.values(env)) as any;
+const gs = new Function(...Object.keys(env), code + "\n;return { doGet, doPost, syncPayments, HEADERS, STEER_HEADERS, orderFromRow_, priceFor_, paidLines_ };")(...Object.values(env)) as any;
 const H: string[] = gs.HEADERS;
 const col = (name: string) => { const i = H.indexOf(name); if (i < 0) throw new Error("no col " + name); return i; };
 
@@ -286,6 +286,42 @@ r = get({ action: "list", key: "k" });
 const listed = (r.promos || []).find((x: any) => x.code === "CHARITY-RUN");
 ok(listed && listed.used === 0 && listed.limit === 2 && listed.active === true && listed.charity === "Weld Food Bank" && Array.isArray(listed.orders), "office list shows the code, its limit and uses: " + JSON.stringify(listed));
 
+// P2. ordering with a charity code: reserved at once, no Stripe link, $300 off the bill
+props.NOTIFY_EMAILS = "ranch@example.com";
+const promoOrder = (code: string, email: string, extra: any = {}) => post({
+  action: "order",
+  order: { code, name: "Pat Promo", email, phone: "555", address: "1 Elm", share: "quarter", cutSheet: {}, createdAt: "2026-12-08T18:00:00Z" },
+  summary: [{ name: "Steaks", detail: "1 inch" }], cost: { total: 1550, deposit: 300, balance: 1250 }, depositLink: "", depositKind: "single", ...extra,
+});
+r = promoOrder("TR-PRO001", "pat@example.com", { promo: " charity-run" });
+ok(r.ok && r.status === "reserved" && !r.depositUrl && r.promo?.applied === true && r.promo?.charity === "Weld Food Bank", "promo order reserved, no Stripe link: " + JSON.stringify(r));
+ok(cell("TR-PRO001", "Status") === "reserved" && cell("TR-PRO001", "Deposit kind") === "promo" && cell("TR-PRO001", "Deposit amount") === 300
+  && cell("TR-PRO001", "Deposit paid at") === "" && cell("TR-PRO001", "Promo code") === "CHARITY-RUN" && cell("TR-PRO001", "Deposit") === 0 && cell("TR-PRO001", "Balance") === 1250,
+  "promo row: kind promo, $300 credit, nothing paid, code recorded");
+ok(JSON.parse(cell("TR-PRO001", "Order JSON")).promoCharity === "Weld Food Bank", "the order keeps the charity's name");
+ok(mails("pat@example.com").some((m) => /covered by Weld Food Bank/.test(m.body)) && !mails("pat@example.com").some((m) => /PAY YOUR/.test(m.body)), "customer told the charity covers the deposit, no pay link");
+ok(outbox.some((m) => m.to === "ranch@example.com" && /CHARITY-RUN/.test(m.body) && /Weld Food Bank/.test(m.body)), "ranch email names the code and the charity");
+r = promoOrder("TR-PRO002", "pat@example.com", { promo: "CHARITY-RUN" });
+ok(r.promo?.applied === true, "same email uses the code again: no per-person limit");
+ok(get({ action: "list", key: "k" }).promos.find((x: any) => x.code === "CHARITY-RUN")?.used === 2, "office list counts both uses");
+r = promoOrder("TR-PRO003", "lee@example.com", { promo: "charity-run" });
+ok(r.status === "pending-deposit" && !!r.depositUrl && r.promo?.applied === false && r.promo?.reason === "used up"
+  && cell("TR-PRO003", "Deposit kind") === "single" && !cell("TR-PRO003", "Promo code"), "used-up code: a normal $300 order with a Stripe link: " + JSON.stringify(r));
+r = promoOrder("TR-PRO004", "nope@example.com", { promo: "NOPE-NOPE" });
+ok(r.status === "pending-deposit" && r.promo?.applied === false && r.promo?.reason === "unknown", "unknown code: a normal $300 order");
+savePromo({ code: "FUN-RUN", charity: "Kersey 4-H", limit: 5, active: true });
+r = promoOrder("TR-PRO005", "gus@example.com", { promo: "fun-run", depositKind: "group", groupTarget: "half" });
+ok(cell("TR-PRO005", "Deposit kind") === "group" && cell("TR-PRO005", "Deposit amount") === 600 && r.promo?.applied === false && r.promo?.reason === "not for this deposit",
+  "promo ignored for a $600 group deposit: " + JSON.stringify(r.promo));
+r = promoOrder("TR-PRO006", "kim@example.com");
+ok(r.status === "pending-deposit" && r.promo === undefined, "no code: today's order, no promo field");
+const proRow = ordersGrid.find((x) => x[0] === "TR-PRO001")!;
+const proOrder = gs.orderFromRow_(proRow);
+const proPrice = gs.priceFor_(proOrder, { hangingWeight: 1000 }, 0.25);
+const proLines: string[][] = gs.paidLines_(proOrder, proPrice, proRow);
+ok(proPrice.deposit === 300 && proPrice.balance === proPrice.total - 300, "invoice takes $300 off: " + proPrice.total + " → " + proPrice.balance);
+ok(proLines.some((l) => l[0] === "Deposit covered by Weld Food Bank (code CHARITY-RUN)" && /300/.test(l[1])), "invoice line names the charity: " + JSON.stringify(proLines));
+
 console.log(`\n${bad} failures · ${outbox.length} emails · ${stripeCalls} Stripe calls`);
 
 /* write the customer-facing HTML out for a look */
@@ -298,5 +334,7 @@ writeFileSync(`${outDir}/balance-receipt.html`, M + pick(/^Payment received/, "b
 writeFileSync(`${outDir}/pickup-email.html`, M + pick(/ready for pickup/, "bo@example.com").htmlBody);
 writeFileSync(`${outDir}/invoice-paid.html`, pick(/ready for pickup/, "bo@example.com").attachments[0].data);
 writeFileSync(`${outDir}/invoice-outside.html`, pick(/ready for pickup/, "cass@example.com").attachments[0].data);
+writeFileSync(`${outDir}/promo-confirmation.html`, M + pick(/is reserved/, "pat@example.com").htmlBody);
+writeFileSync(`${outDir}/promo-confirmation.txt`, pick(/is reserved/, "pat@example.com").body);
 writeFileSync(`${outDir}/pickup-email.txt`, pick(/ready for pickup/, "bo@example.com").body);
 process.exit(bad ? 1 : 0);

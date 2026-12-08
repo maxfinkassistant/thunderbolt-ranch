@@ -560,41 +560,64 @@ function doPost_(e) {
     }
 
     /* the deposit: $300 for an order on its own, $600 from an organizer
-       covering the group, $0 for a friend an organizer's $600 covers.
-       The sheet decides the kind from what it can see, not the browser. */
+       covering the group, $0 for a friend an organizer's $600 covers, or
+       $0 now because a charity's promo code covers the $300 (which still
+       comes off the bill). The sheet decides the kind from what it can
+       see, not the browser. */
     let kind = "single";
     if (rootInfo && group !== o.code) kind = rootInfo.depositKind === "group" ? "covered" : "single";
     else if (String(body.depositKind) === "group" && o.share !== "whole") kind = "group";
-    const amount = kind === "group" ? GROUP_DEPOSIT : kind === "covered" ? 0 : DEPOSIT;
     const target = group === o.code && o.share !== "whole" ? (String(body.groupTarget) === "half" && o.share === "quarter" ? "half" : "whole") : "";
-    o.depositKind = kind; o.depositAmount = amount; if (target) o.groupTarget = target;
-    cost.deposit = amount; cost.balance = Number(cost.total || 0) - amount;
+    if (target) o.groupTarget = target;
 
-    /* covered: nothing to pay now — reserved outright if the organizer's
-       deposit is in, otherwise held until it lands */
-    const reservedNow = kind === "covered" && rootInfo && rootInfo.depositPaid;
-    let depId = "", depUrl = "";
-    if (amount > 0) {
-      if (stripeKey_()) {
-        try {
-          const link = makeLink_(o, amount, kind === "group" ? "group deposit" : "deposit", "card", SITE_URL + "/#/order/confirmed/" + o.code + "?paid=1");
-          depId = link.id; depUrl = link.url;
-        } catch (err) { depUrl = String(body.depositLink || ""); }
-      } else {
-        depUrl = String(body.depositLink || "");
+    let reservedNow = false, depId = "", depUrl = "";
+    const appendOrder = (paidAt) => {
+      const amount = kind === "group" ? GROUP_DEPOSIT : kind === "covered" ? 0 : DEPOSIT;   // promo: the $300 it covers
+      o.depositKind = kind; o.depositAmount = amount;
+      cost.deposit = kind === "promo" ? 0 : amount; cost.balance = Number(cost.total || 0) - amount;
+      sheet_().appendRow([
+        o.code, new Date(o.createdAt || Date.now()), reservedNow ? "reserved" : "pending-deposit",
+        o.name, o.email, o.phone, o.address,
+        o.share, cost.total, cost.deposit, cost.balance,
+        summary, (o.cutSheet && o.cutSheet.notes) || "", JSON.stringify(o),
+        "", o.season,
+        "", "", "", "", "", "", "", "", "", "", "",
+        referral, group, depId, depUrl, paidAt,
+        kind, amount, target,
+      ].concat(o.promoCode ? ["", "", "", o.promoCode] : []));
+    };
+
+    /* a charity code covers only an order's own $300; it's checked and
+       its use written under one lock, so a code's last use goes to one
+       order only */
+    const promoCode = normPromo_(body.promo);
+    let promo;
+    if (promoCode) promo = withLock_(() => {
+      const check = kind === "single" ? promoCheck_(promoCode) : { valid: false, reason: "not for this deposit" };
+      if (!check.valid) return { applied: false, reason: check.reason };
+      kind = "promo"; o.promoCode = promoCode; o.promoCharity = check.charity;
+      reservedNow = true;
+      appendOrder("");   // reserved, but no money arrived: "Deposit paid at" stays empty
+      return { applied: true, charity: check.charity };
+    });
+
+    if (!(promo && promo.applied)) {
+      /* covered: nothing to pay now — reserved outright if the organizer's
+         deposit is in, otherwise held until it lands */
+      reservedNow = kind === "covered" && rootInfo && rootInfo.depositPaid;
+      if (kind !== "covered") {
+        const amount = kind === "group" ? GROUP_DEPOSIT : DEPOSIT;
+        if (stripeKey_()) {
+          try {
+            const link = makeLink_(o, amount, kind === "group" ? "group deposit" : "deposit", "card", SITE_URL + "/#/order/confirmed/" + o.code + "?paid=1");
+            depId = link.id; depUrl = link.url;
+          } catch (err) { depUrl = String(body.depositLink || ""); }
+        } else {
+          depUrl = String(body.depositLink || "");
+        }
       }
+      appendOrder(reservedNow ? new Date().toISOString() : "");
     }
-
-    sheet_().appendRow([
-      o.code, new Date(o.createdAt || Date.now()), reservedNow ? "reserved" : "pending-deposit",
-      o.name, o.email, o.phone, o.address,
-      o.share, cost.total, cost.deposit, cost.balance,
-      summary, (o.cutSheet && o.cutSheet.notes) || "", JSON.stringify(o),
-      "", o.season,
-      "", "", "", "", "", "", "", "", "", "", "",
-      referral, group, depId, depUrl, reservedNow ? new Date().toISOString() : "",
-      kind, amount, target,
-    ]);
     const emailErrors = [];
     if (reservedNow) {
       o.status = "reserved";
@@ -603,7 +626,7 @@ function doPost_(e) {
     } else {
       try { pendingCustomer_(o, summary, depUrl); } catch (err) { emailErrors.push("customer: " + (err && err.message || err)); }
     }
-    return json_({ ok: true, code: o.code, season: o.season, depositUrl: depUrl, status: reservedNow ? "reserved" : "pending-deposit", depositAmount: amount, emailErrors: emailErrors });
+    return json_({ ok: true, code: o.code, season: o.season, depositUrl: depUrl, status: reservedNow ? "reserved" : "pending-deposit", depositAmount: cost.deposit, promo: promo, emailErrors: emailErrors });
   }
 
   return json_({ ok: false, error: "unknown action" });
@@ -939,7 +962,8 @@ function notifyRanch_(o, summary, cost) {
     "Order: " + o.code,
     "Share: " + shareLabel_(o.share) + " beef",
     "Harvest: " + seasonLabel_(o.season) + (o.season !== CURRENT_SEASON ? "  (didn't fit in what's left of this season)" : ""),
-    "Total: " + money_(cost.total) + "  ·  Deposit: " + money_(cost.deposit) + "  ·  Balance: " + money_(cost.balance),
+    "Total: " + money_(cost.total) + "  ·  Deposit: " + money_(cost.deposit) + "  ·  Balance: " + money_(cost.balance)
+      + (o.depositKind === "promo" ? "\nCharity promo code " + o.promoCode + " (" + o.promoCharity + "): no deposit taken; the " + money_(DEPOSIT) + " comes off their invoice." : ""),
     "",
     "Customer: " + o.name,
     "Email: " + o.email,
@@ -1021,12 +1045,13 @@ function confirmCustomer_(o, summary, cost, depositLink, paid, receipt) {
     "",
     paid
       ? (o.depositKind === "covered" ? "Your share is covered by your organizer's group deposit — reserved, nothing to pay now."
+        : o.depositKind === "promo" ? "Your " + money_(DEPOSIT) + " deposit is covered by " + o.promoCharity + " — your " + share + " is reserved, nothing to pay now."
         : "Deposit received — " + money_(o.depositAmount == null ? DEPOSIT : o.depositAmount) + (o.depositKind === "group" ? " (your group deposit, which covers your friends too)" : "") + ". Your " + share + " is reserved."
           + (receiptLine ? "\n" + receiptLine + " No need to pay again." + (receipt.url ? "\nStripe receipt: " + receipt.url : "") : ""))
       : depositLink
         ? "PAY YOUR " + money_(DEPOSIT) + " DEPOSIT: " + depositLink
         : "We'll reach out shortly to collect your " + money_(DEPOSIT) + " deposit.",
-    (o.depositKind === "covered" ? "Estimated total " : "Your deposit holds your share and applies to your total. Estimated total ") + money_(cost.total) + " — the exact balance is figured on your animal's actual hanging weight, and you'll be invoiced for it once it's weighed. Nothing is due at pickup.",
+    (o.depositKind === "covered" ? "Estimated total " : o.depositKind === "promo" ? "The " + money_(DEPOSIT) + " comes off your estimated total of " : "Your deposit holds your share and applies to your total. Estimated total ") + money_(cost.total) + " — the exact balance is figured on your animal's actual hanging weight, and you'll be invoiced for it once it's weighed. Nothing is due at pickup.",
     "",
     "WHAT HAPPENS NEXT",
   ].concat(steps.map(s => s[0] + " — " + s[1])).concat([
@@ -1052,12 +1077,12 @@ function confirmCustomer_(o, summary, cost, depositLink, paid, receipt) {
     '<p style="font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#555;margin:0 0 18px">Order code <b style="font-family:monospace;font-size:15px;color:#2b2521">' + esc_(o.code) + '</b> · ' + esc_(harvestLine) + '</p>',
     '<div style="margin:0 0 22px;padding:18px;background:#2b2521;color:#f3eee6;border-radius:4px">',
     paid
-      ? '<div style="font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#c8a85a">' + (o.depositKind === "covered" ? 'Covered by your group' : 'Deposit received') + '</div><p style="margin:8px 0;font-size:18px">' + (o.depositKind === "covered" ? 'Your organizer\'s group deposit covers you' : money_(o.depositAmount == null ? DEPOSIT : o.depositAmount) + (o.depositKind === "group" ? ' group deposit' : '')) + ' — your ' + esc_(share) + ' is reserved. &#10003;</p>'
+      ? '<div style="font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#c8a85a">' + (o.depositKind === "covered" ? 'Covered by your group' : o.depositKind === "promo" ? 'Covered by ' + esc_(o.promoCharity) : 'Deposit received') + '</div><p style="margin:8px 0;font-size:18px">' + (o.depositKind === "covered" ? 'Your organizer\'s group deposit covers you' : o.depositKind === "promo" ? 'Your ' + money_(DEPOSIT) + ' deposit is covered by ' + esc_(o.promoCharity) : money_(o.depositAmount == null ? DEPOSIT : o.depositAmount) + (o.depositKind === "group" ? ' group deposit' : '')) + ' — your ' + esc_(share) + ' is reserved. &#10003;</p>'
         + (receiptLine ? '<p style="margin:0 0 8px;font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#cfc6b8">' + esc_(receiptLine) + ' No need to pay again.' + (receipt.url ? ' <a href="' + receipt.url + '" style="color:#c8a85a">Stripe receipt</a>' : '') + '</p>' : '')
       : depositLink
         ? '<div style="font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#c8a85a">One step to hold your share</div><div style="margin:10px 0 8px">' + btn(depositLink, 'Pay your ' + money_(DEPOSIT) + ' deposit', '#b08d45') + '</div>'
         : '<div style="font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#c8a85a">Deposit</div><p style="margin:8px 0">We\'ll reach out shortly to collect your ' + money_(DEPOSIT) + ' deposit.</p>',
-    '<p style="font-size:13px;color:#cfc6b8;margin:6px 0 0">' + (o.depositKind === "covered" ? '' : 'Your deposit applies to your total. ') + 'Estimated total ' + money_(cost.total) + ' — the exact balance is figured on your animal\'s actual hanging weight. You\'ll be invoiced for it once it\'s weighed, with a link to pay by bank (no fee) or card. <b style="color:#f3eee6">Nothing is due at pickup.</b></p>',
+    '<p style="font-size:13px;color:#cfc6b8;margin:6px 0 0">' + (o.depositKind === "covered" ? 'Estimated total ' : o.depositKind === "promo" ? 'The ' + money_(DEPOSIT) + ' comes off your estimated total of ' : 'Your deposit applies to your total. Estimated total ') + money_(cost.total) + ' — the exact balance is figured on your animal\'s actual hanging weight. You\'ll be invoiced for it once it\'s weighed, with a link to pay by bank (no fee) or card. <b style="color:#f3eee6">Nothing is due at pickup.</b></p>',
     '</div>',
     '<div style="font-family:Helvetica,Arial,sans-serif;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#7a6333;margin-bottom:8px">What happens next</div>',
     '<table style="border-collapse:collapse;width:100%;font-family:Helvetica,Arial,sans-serif;font-size:14px">',
