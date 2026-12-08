@@ -105,6 +105,32 @@ const blob = (data: any, mime: string, name: string): any => {
 };
 const props: Record<string, string> = { SHEET_ID: "x", STRIPE_SECRET_KEY: "sk_test_x", ADMIN_KEY: "k" };
 let lockHeld = false;
+/* fake Google Analytics: answers runReport by the dimension asked for */
+let gaMode: "ok" | "empty" | "throw" = "ok";
+let gaPrevUsers = 298;
+const gaRows = (pairs: [string, ...number[]][]) => ({ rows: pairs.map(([d, ...m]) => ({ dimensionValues: [{ value: d }], metricValues: m.map((v) => ({ value: String(v) })) })) });
+const AnalyticsData = { Properties: { runReport: (req: any, prop: string) => {
+  if (gaMode === "throw") throw new Error("User does not have sufficient permissions for this property.");
+  if (gaMode === "empty" || prop !== "properties/123") return {};
+  const dim = req.dimensions?.[0]?.name;
+  if (!dim) return gaRows(req.dateRanges.map((r: any) => (r.name === "prev" ? [r.name, gaPrevUsers, 700] : [r.name, 412, 1036])) as any);
+  if (dim === "sessionDefaultChannelGroup") return gaRows([["Organic Search", 180], ["Organic Social", 96], ["Direct", 70], ["Referral", 25]]);
+  if (dim === "pagePath") return gaRows([["/", 380, 300], ["/pricing", 160, 120], ["/how-it-works", 120, 90], ["/order", 110, 95], ["/customers", 40, 2]]);
+  if (dim === "sessionCampaignName") return gaRows([["(not set)", 371], ["business-profile", 41]]);
+  return {};
+} } };
+/* fake triggers */
+const triggers: any[] = [];
+const ScriptApp = {
+  WeekDay: { MONDAY: "MONDAY" },
+  getProjectTriggers: () => triggers.map((t) => ({ getHandlerFunction: () => t.fn, t })),
+  deleteTrigger: (h: any) => { const i = triggers.indexOf(h.t); if (i >= 0) triggers.splice(i, 1); },
+  newTrigger: (fn: string) => {
+    const t: any = { fn };
+    const b: any = { timeBased: () => b, onWeekDay: (d: string) => ((t.day = d), b), atHour: (h: number) => ((t.hour = h), b), everyMinutes: (m: number) => ((t.every = m), b), create: () => (triggers.push(t), t) };
+    return b;
+  },
+};
 const lockEvents: string[] = [];
 const env = {
   SpreadsheetApp: { openById: () => book, flush: () => { lockEvents.push("flush"); } },
@@ -115,10 +141,12 @@ const env = {
   Utilities: { formatDate: fmt, newBlob: blob, base64Decode: (s: string) => s },
   Session: { getScriptTimeZone: () => "America/Denver" },
   ContentService: { createTextOutput: (t: string) => ({ text: t, setMimeType() { return this; } }), MimeType: { JSON: "json" } },
-  ScriptApp: {},
+  ScriptApp,
+  AnalyticsData,
+  Logger: { log: () => {} },
 };
 
-const gs = new Function(...Object.keys(env), code + "\n;return { doGet, doPost, syncPayments, HEADERS, STEER_HEADERS, orderFromRow_, priceFor_, paidLines_ };")(...Object.values(env)) as any;
+const gs = new Function(...Object.keys(env), code + "\n;return { doGet, doPost, syncPayments, HEADERS, STEER_HEADERS, orderFromRow_, priceFor_, paidLines_, weekWindow_, weeklyReport_, installWeeklyReport };")(...Object.values(env)) as any;
 const H: string[] = gs.HEADERS;
 const col = (name: string) => { const i = H.indexOf(name); if (i < 0) throw new Error("no col " + name); return i; };
 
@@ -353,6 +381,50 @@ r = get({ action: "availability" });
 ok(r.ok === true && sheets.Orders.maxCols >= H.length, "a too-narrow Orders tab gets the new column: " + JSON.stringify(r));
 sheets.Orders.maxCols = 0;
 
+// W. weekly traffic + orders email (a March 2027 week, clear of the other fixtures)
+let w = gs.weekWindow_(new Date("2027-03-15T15:00:00Z"));
+ok(JSON.stringify(w) === JSON.stringify({ start: "2027-03-08", end: "2027-03-14", prevStart: "2027-03-01", prevEnd: "2027-03-07" }), "window is last Monday–Sunday: " + JSON.stringify(w));
+w = gs.weekWindow_(new Date("2027-03-15T06:30:00Z"));   // 00:30 Monday in Denver (MDT)
+ok(w.start === "2027-03-08" && w.end === "2027-03-14", "window at the very start of Monday is still last week: " + JSON.stringify(w));
+w = gs.weekWindow_(new Date("2026-12-14T15:00:00Z"));
+ok(w.start === "2026-12-07" && w.end === "2026-12-13" && w.prevStart === "2026-11-30", "a December window too: " + JSON.stringify(w));
+const spring = { ...base, Season: "spring-2027", Share: "quarter", Total: 1550, Phone: "555" };
+ordersGrid.push(orderRow({ ...spring, Code: "TR-WK0001", Status: "reserved", Name: "Wes Week", Email: "wes@example.com", Created: new Date("2027-03-09T17:00:00Z"), "Deposit kind": "promo", "Deposit amount": 300, "Promo code": "SPRING-RUN" }));
+ordersGrid.push(orderRow({ ...spring, Code: "TR-WK0002", Status: "reserved", Name: "Dee Week", Email: "dee@example.com", Created: new Date("2027-03-10T16:00:00Z"), "Deposit kind": "single", "Deposit amount": 300, "Deposit paid at": new Date("2027-03-10T17:00:00Z") }));
+ordersGrid.push(orderRow({ ...spring, Code: "TR-WK0003", Status: "pending-deposit", Name: "Pen Week", Email: "pen@example.com", Created: new Date("2027-03-14T22:00:00Z") }));   // Sunday evening in Denver
+ordersGrid.push(orderRow({ ...spring, Code: "TR-WK0004", Status: "reserved", Name: "Old Week", Email: "old@example.com", Created: new Date("2027-03-01T17:00:00Z"), "Deposit paid at": new Date("2027-03-15T17:00:00Z") }));   // both outside
+props.GA4_PROPERTY_ID = "123"; props.REPORT_EMAILS = "a@x.com,  b@x.com";
+const report = (when = "2027-03-15T15:00:00Z") => { const n = outbox.length; const res = gs.weeklyReport_(new Date(when)); return { res, mail: outbox.slice(n) }; };
+let wk = report();
+let m = wk.mail[0];
+ok(wk.mail.length === 1 && m.to === "a@x.com, b@x.com" && wk.res.sent === true, "one email to the report list: " + m?.to);
+ok(/Mar 8–14/.test(m?.subject), "subject names the week: " + m?.subject);
+ok(/412 people/.test(m?.body) && /1,036 page views/.test(m?.body) && /\+38%/.test(m?.body), "visitors, views and change on last week");
+ok(/Business Profile 41/.test(m?.body) && /Search engines 180/.test(m?.body), "where they came from, Business Profile on its own");
+ok(/Pricing/.test(m?.body) && !/customers/i.test(m?.body.split("ORDERS")[0]), "top pages, Ranch Office left out");
+ok(/95 reached the order page/.test(m?.body), "how many reached the order page");
+ok(/3 orders/.test(m?.body) && /1 deposit paid/.test(m?.body) && /SPRING-RUN/.test(m?.body), "orders, deposits and promo codes from the sheet, this week only: " + (m?.body.split("ORDERS")[1] || "").slice(0, 200));
+ok(!!m?.htmlBody && /412/.test(m.htmlBody), "an HTML version too");
+ok(/Winter 2027: \d+(\.\d+)? of 20 steers reserved/.test(m?.body), "season named with its year");
+gaPrevUsers = 0;
+m = report().mail[0];
+ok(/first week/.test(m?.body) && !/Infinity|NaN/.test(m?.body), "no week before: says first week");
+gaPrevUsers = 298; gaMode = "empty";
+m = report().mail[0];
+ok(/0 people/.test(m?.body) && !/NaN|undefined/.test(m?.body), "a brand-new property with no data: zeros");
+gaMode = "throw";
+m = report().mail[0];
+ok(/Google Analytics couldn't be read/.test(m?.body) && /3 orders/.test(m?.body), "GA down: the email still goes, with the orders");
+gaMode = "ok"; delete props.GA4_PROPERTY_ID;
+m = report().mail[0];
+ok(/Analytics isn't connected yet/.test(m?.body) && /3 orders/.test(m?.body), "GA not set up: says so, orders still there");
+props.GA4_PROPERTY_ID = "123"; delete props.REPORT_EMAILS;
+m = report().mail[0];
+ok(m?.to === "thunderboltbeef@gmail.com" && /REPORT_EMAILS/.test(m?.body), "no list set: goes to the ranch inbox and says how to fix it");
+gs.installWeeklyReport(); gs.installWeeklyReport();
+const weekly = triggers.filter((t) => t.fn === "sendWeeklyReport");
+ok(weekly.length === 1 && weekly[0].day === "MONDAY" && weekly[0].hour === 7, "one Monday 7 am trigger, however often it's installed: " + JSON.stringify(weekly));
+
 console.log(`\n${bad} failures · ${outbox.length} emails · ${stripeCalls} Stripe calls`);
 
 /* write the customer-facing HTML out for a look */
@@ -367,5 +439,7 @@ writeFileSync(`${outDir}/invoice-paid.html`, pick(/ready for pickup/, "bo@exampl
 writeFileSync(`${outDir}/invoice-outside.html`, pick(/ready for pickup/, "cass@example.com").attachments[0].data);
 writeFileSync(`${outDir}/promo-confirmation.html`, M + pick(/is reserved/, "pat@example.com").htmlBody);
 writeFileSync(`${outDir}/promo-confirmation.txt`, pick(/is reserved/, "pat@example.com").body);
+props.REPORT_EMAILS = "a@x.com"; writeFileSync(`${outDir}/weekly-report.html`, M + (gs.weeklyReport_(new Date("2027-03-15T15:00:00Z")), outbox[outbox.length - 1].htmlBody));
+writeFileSync(`${outDir}/weekly-report.txt`, outbox[outbox.length - 1].body);
 writeFileSync(`${outDir}/pickup-email.txt`, pick(/ready for pickup/, "bo@example.com").body);
 process.exit(bad ? 1 : 0);
