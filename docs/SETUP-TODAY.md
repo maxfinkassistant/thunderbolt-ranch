@@ -117,6 +117,37 @@ Email column does **not** change where invoices and receipts go). If the same em
 other orders, a checkbox offers to update those too — leave it off when one person ordered
 for someone else (that's how Connor Blakeman ended up under Josh's email).
 
+### Website analytics + the Monday email (as of 2026-12-08)
+
+Google Analytics counts visits on the live site only (never previews, the demo, or the
+Ranch Office), and every Monday around 7 am the order script emails last week's visitors
+and orders. One-time setup:
+
+1. **Create the Analytics property.** https://analytics.google.com signed in as
+   **thunderboltbeef@gmail.com** (the account the order script runs as; it must be able
+   to read the numbers) → Admin → Create → Property "Thunderbolt Beef", time zone
+   Denver, USD → Web data stream `https://thunderboltbeef.com`. Copy the **Measurement ID**
+   (`G-…`, on the stream) and the **Property ID** (digits, under Admin → Property details)
+   and send both to Claude. Claude puts the `G-…` in `src/lib/analytics.ts` and pushes.
+2. **Tag the Business Profile link.** In the Google Business Profile, set Website to
+   `https://thunderboltbeef.com/?utm_source=google&utm_medium=organic&utm_campaign=business-profile`
+   so those visits show up as "Google Business Profile" in the email.
+3. **Update the order script.** Paste `Code.gs` as usual. Then Project Settings → tick
+   **Show "appsscript.json" manifest file** → open `appsscript.json` in the editor and
+   paste the repo's `apps-script/appsscript.json` over it (it adds the Analytics
+   service and permission) → Save → Deploy → Manage deployments → New version. Google
+   asks you to approve the new Analytics permission once.
+4. **Script Properties** (Project Settings → Script Properties):
+   - `GA4_PROPERTY_ID` = the Property ID digits
+   - `REPORT_EMAILS` = the people who get it, comma-separated (Max, Josh, Elizabeth)
+5. **Turn it on.** In the editor pick `installWeeklyReport` → **Run** once. To see one
+   right away, run `sendWeeklyReport`.
+
+If Analytics isn't connected or can't be read, the email still goes out with the order
+numbers and a line saying why. The Business Profile's own numbers (searches, calls,
+directions) can be added once the profile has been verified 60+ days: apply for Business
+Profile API access then (≈ early February 2027).
+
 ### Charity promo codes (as of 2026-12-08)
 
 For fundraisers: a code covers one order's own $300 deposit, the order is reserved right
